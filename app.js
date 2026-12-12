@@ -20,6 +20,28 @@ const initialState = {
     { key: "uc660", category: "UC (ID ပေးရုံ)", name: "660 UC", price: 53000, bonus: 340 },
     { key: "uc325", category: "UC (ID ပေးရုံ)", name: "325 UC", price: 27000, bonus: 175 },
     { key: "uc60", category: "UC (ID ပေးရုံ)", name: "60 UC", price: 6000, bonus: 50 },
+    { key: "pubg_monthly_pass", category: "PUBG Battle Pass", name: "Monthly Pass", price: 26000, bonus: 0 },
+    { key: "pubg_elite_pass", category: "PUBG Battle Pass", name: "Elite Battle Pass", price: 50000, bonus: 0 },
+    { key: "pubg_premium_pass", category: "PUBG Battle Pass", name: "Premium Battle Pass", price: 95000, bonus: 0 },
+    { key: "mlbb_weekly", category: "MLBB Diamonds", name: "Weekly Pass", price: 9000, bonus: 65 },
+    { key: "mlbb_dia86", category: "MLBB Diamonds", name: "Dia 86", price: 7500, bonus: 50 },
+    { key: "mlbb_dia172", category: "MLBB Diamonds", name: "Dia 172", price: 14000, bonus: 100 },
+    { key: "mlbb_dia257", category: "MLBB Diamonds", name: "Dia 257", price: 21000, bonus: 140 },
+    { key: "mlbb_dia344", category: "MLBB Diamonds", name: "Dia 344", price: 27500, bonus: 190 },
+    { key: "mlbb_dia429", category: "MLBB Diamonds", name: "Dia 429", price: 33500, bonus: 230 },
+    { key: "mlbb_dia514", category: "MLBB Diamonds", name: "Dia 514", price: 40000, bonus: 280 },
+    { key: "mlbb_dia600", category: "MLBB Diamonds", name: "Dia 600", price: 47000, bonus: 310 },
+    { key: "mlbb_dia706", category: "MLBB Diamonds", name: "Dia 706", price: 54000, bonus: 370 },
+    { key: "mlbb_dia1050", category: "MLBB Diamonds", name: "Dia 1050", price: 81000, bonus: 550 },
+    { key: "mlbb_dia1412", category: "MLBB Diamonds", name: "Dia 1412", price: 108000, bonus: 730 },
+    { key: "mlbb_dia2195", category: "MLBB Diamonds", name: "Dia 2195", price: 165000, bonus: 1080 },
+    { key: "mlbb_dia3688", category: "MLBB Diamonds", name: "Dia 3688", price: 270000, bonus: 1810 },
+    { key: "mlbb_dia5532", category: "MLBB Diamonds", name: "Dia 5532", price: 405000, bonus: 2680 },
+    { key: "mlbb_dia9288", category: "MLBB Diamonds", name: "Dia 9288", price: 670000, bonus: 4450 },
+    { key: "mlbb_double50", category: "MLBB Diamonds", name: "Double Dia 50 (+Bonus)", price: 5000, bonus: 45 },
+    { key: "mlbb_double150", category: "MLBB Diamonds", name: "Double Dia 150 (+Bonus)", price: 14000, bonus: 95 },
+    { key: "mlbb_double250", category: "MLBB Diamonds", name: "Double Dia 250 (+Bonus)", price: 21500, bonus: 150 },
+    { key: "mlbb_double500", category: "MLBB Diamonds", name: "Double Dia 500 (+Bonus)", price: 44000, bonus: 300 },
     { key: "prime", category: "Prime / Pack", name: "Prime", price: 7000, bonus: 50 },
     { key: "primeplus", category: "Prime / Pack", name: "Prime Plus", price: 56000, bonus: 375 },
     { key: "firearm", category: "Prime / Pack", name: "Upgradable firearm", price: 20000, bonus: 135 },
@@ -54,11 +76,16 @@ const initialState = {
     { id: "9837102456", name: "Aye Chan", username: "@ayechan_7", joined: "2026-12-07", orders: 1, spent: 106000, lastSeen: "၂ ရက်" }
   ],
   messages: [
-    { key: "welcome", title: "စတင်မိတ်ဆက်", text: "မဂ်လာပါ\n\nPUBG UC /QR Bonus စိတ်ကြိုက်ဝယ်ယူနိုင်ပါပီခင်ဗျာ" },
+    { key: "welcome", title: "စတင်မိတ်ဆက်", text: "မဂ်လာပါ\n\nPUBG UC / PUBG Battle Pass / QR Bonus UC / MLBB Diamonds စိတ်ကြိုက်ဝယ်ယူနိုင်ပါပီခင်ဗျာ" },
     { key: "package", title: "Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော UC အမျိုးအစားကို ရွေးချယ်ပေးပါ။" },
+    { key: "pubg_pass_package", title: "PUBG Battle Pass ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော PUBG Battle Pass ကို ရွေးချယ်ပေးပါ။" },
     { key: "id", title: "Game ID တောင်းရန်", text: "သင့် PUBG Character ID ကို ပို့ပေးပါ\nဥပမာ - 5123456789" },
     { key: "payment", title: "ငွေလွှဲရန်", text: "{order_header}\n\n{amount}\n\nငွေလွှဲရန်\n{pay_info}\n\nငွေလွှဲပြီးရင် screenshot ကို ဒီမှာ ပို့ပေးပါ 📸" },
-    { key: "approved", title: "UC ထည့်သွင်းနေကြောင်း", text: "✅ Order #{order_id} ထည့်သွင်းနေပါပြီ!\n{package} ကို ID {game_id} သို့ UCဖြည့်နေပါပြီ 15 မိနစ်အတွင်းမရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" }
+    { key: "approved", title: "UC ထည့်သွင်းနေကြောင်း", text: "✅ Order #{order_id} ထည့်သွင်းနေပါပြီ!\n{package} ကို ID {game_id} သို့ UCဖြည့်နေပါပြီ 15 မိနစ်အတွင်းမရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
+    { key: "mlbb_package", title: "MLBB Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော MLBB package ကို ရွေးချယ်ပေးပါ။" },
+    { key: "mlbb_id", title: "MLBB User ID နှင့် Zone ID တောင်းရန်", text: "Mobile Legends User ID နဲ့ Zone ID ကို ပို့ပေးပါ\nဥပမာ - 123456789 (1234)" },
+    { key: "mlbb_approved", title: "MLBB Diamonds ထည့်သွင်းနေကြောင်း", text: "✅ Order #{order_id} ထည့်သွင်းနေပါပြီ!\n{package} ကို MLBB User ID {game_id} (Zone ID: {zone_id}) သို့ ထည့်သွင်းနေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
+    { key: "pubg_pass_approved", title: "PUBG Battle Pass လုပ်ဆောင်နေကြောင်း", text: "✅ Order #{order_id} ကို လက်ခံပြီးပါပြီ!\n{package} ကို PUBG ID {game_id} အတွက် ဆောင်ရွက်နေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" }
   ]
 };
 
@@ -104,11 +131,23 @@ function loadState() {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return structuredClone(initialState);
     const saved = JSON.parse(stored);
+    const savedProducts = Array.isArray(saved.products) ? saved.products : [];
+    const savedMessages = Array.isArray(saved.messages) ? saved.messages : [];
+    const savedProductsByKey = new Map(savedProducts.map((product) => [product.key, product]));
+    const savedMessagesByKey = new Map(savedMessages.map((message) => [message.key, message]));
+    const defaultProductKeys = new Set(initialState.products.map((product) => product.key));
+    const defaultMessageKeys = new Set(initialState.messages.map((message) => message.key));
     return {
-      products: Array.isArray(saved.products) ? saved.products : structuredClone(initialState.products),
+      products: [
+        ...initialState.products.map((product) => savedProductsByKey.get(product.key) || product),
+        ...savedProducts.filter((product) => !defaultProductKeys.has(product.key))
+      ],
       orders: structuredClone(initialState.orders),
       users: structuredClone(initialState.users),
-      messages: Array.isArray(saved.messages) ? saved.messages : structuredClone(initialState.messages),
+      messages: [
+        ...initialState.messages.map((message) => savedMessagesByKey.get(message.key) || message),
+        ...savedMessages.filter((message) => !defaultMessageKeys.has(message.key))
+      ],
       pricing: saved.pricing && typeof saved.pricing === "object"
         ? saved.pricing
         : structuredClone(initialState.pricing)
@@ -359,7 +398,7 @@ function statusBadge(status) {
 }
 
 function pageHeading(title, description, actions = "") {
-  return `<div class="page-heading"><div><div class="eyebrow">PUBG UC SHOP</div><h1>${title}</h1><p>${description}</p></div>${actions ? `<div class="heading-actions">${actions}</div>` : ""}</div>`;
+  return `<div class="page-heading"><div><div class="eyebrow">UC & MLBB SHOP</div><h1>${title}</h1><p>${description}</p></div>${actions ? `<div class="heading-actions">${actions}</div>` : ""}</div>`;
 }
 
 function statCard(title, value, foot, icon) {
@@ -463,7 +502,7 @@ function renderProducts() {
     </section>
     <section class="panel">
       <div class="toolbar"><div class="toolbar-left"><label class="search-box"><span>⌕</span><input id="product-search" placeholder="Package ရှာရန်" value="${escapeHtml(productSearch)}"></label><select id="product-category" aria-label="အမျိုးအစားရွေးရန်"><option value="all">အမျိုးအစားအားလုံး</option>${[...new Set(state.products.map((product) => product.category))].map((category) => `<option value="${escapeHtml(category)}" ${productCategory === category ? "selected" : ""}>${escapeHtml(category)}</option>`).join("")}</select></div><span class="cell-muted">${items.length} packages</span></div>
-      ${groups.map((category) => `<div class="product-category">${escapeHtml(category)}</div><div class="table-wrap"><table><thead><tr><th>PACKAGE</th><th>Bonus</th><th>အရင်း (USD)</th><th>အမြတ် (Ks)</th><th>တွက်ထားသောစျေး</th><th>လက်ရှိစျေး</th><th></th></tr></thead><tbody>${items.filter((product) => product.category === category).map((product) => {
+      ${groups.map((category) => `<div class="product-category">${escapeHtml(category)}</div><div class="table-wrap"><table><thead><tr><th>PACKAGE</th><th>ဘတ် (B)</th><th>အရင်း (USD)</th><th>အမြတ် (Ks)</th><th>တွက်ထားသောစျေး</th><th>လက်ရှိစျေး</th><th></th></tr></thead><tbody>${items.filter((product) => product.category === category).map((product) => {
         const pricing = pricingDraft[product.key] || state.pricing.packages?.[product.key] || {};
         const costUsd = pricing.costUsd ?? "";
         const profitKs = pricing.profitKs ?? "";
@@ -472,7 +511,7 @@ function renderProducts() {
           ? calculatedPackagePrice(costUsd, exchangeRate, profitKs)
           : null;
         return `<tr><td><span class="cell-strong">${escapeHtml(product.name)}</span><div class="cell-muted">Code: ${escapeHtml(product.key)}</div></td>
-          <td>${Number(product.bonus).toLocaleString()} B</td>
+          <td>${product.bonus ? `${Number(product.bonus).toLocaleString()} B` : '<span class="cell-muted">—</span>'}</td>
           <td><input class="input pricing-input" id="pricing-cost-${escapeHtml(product.key)}" type="number" min="0" max="1000000" step="0.01" value="${escapeHtml(costUsd)}" placeholder="USD" inputmode="decimal" aria-label="${escapeHtml(product.name)} အရင်း USD"></td>
           <td><input class="input pricing-input" id="pricing-profit-${escapeHtml(product.key)}" type="number" min="0" max="2000000000" step="1" value="${escapeHtml(profitKs)}" placeholder="Ks" inputmode="numeric" aria-label="${escapeHtml(product.name)} အမြတ် Ks"></td>
           <td class="price-cell" data-calculated-price="${escapeHtml(product.key)}">${calculated === null ? '<span class="cell-muted">—</span>' : money(calculated)}</td>
@@ -723,8 +762,8 @@ function showOrderDetail(id) {
     ${chatUrl ? `<div class="detail-item"><span>ဆက်သွယ်ရန်</span><strong><a href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram chat ဖွင့်ရန် ↗</a></strong></div>` : ""}
     <div class="detail-item"><span>PACKAGE</span><strong>${escapeHtml(order.package)}</strong></div>
     <div class="detail-item"><span>စျေးနှုန်း</span><strong>${money(order.price)}</strong></div>
-    <div class="detail-item"><span>PUBG GAME ID</span><strong>${escapeHtml(order.gameId)}</strong></div>
-    <div class="detail-item"><span>SERVER</span><strong>${escapeHtml(order.server)}</strong></div>
+    <div class="detail-item"><span>${order.gameType === "mlbb" ? "MLBB USER ID" : "PUBG GAME ID"}</span><strong>${escapeHtml(order.gameId)}</strong></div>
+    ${order.server && order.server !== "-" ? `<div class="detail-item"><span>${order.gameType === "mlbb" ? "ZONE ID" : "SERVER"}</span><strong>${escapeHtml(order.server)}</strong></div>` : ""}
     <div class="detail-item"><span>အော်ဒါတင်ချိန်</span><strong>${escapeHtml(order.time)}</strong></div>
   </div>`;
   const contactButton = chatUrl ? `<a class="button" href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram မှာဆက်သွယ်ရန် ↗</a>` : "";
