@@ -5,11 +5,12 @@ const ADMIN_USERNAME = String(window.UC_MINIAPP_CONFIG?.username || "admin");
 const initialState = {
   pricing: { exchangeRate: null, packages: {} },
   products: [
-    { key: "qr17500", category: "QR Bonus UC", name: "17500+ UC", price: 0, bonus: 0 },
-    { key: "qr25500", category: "QR Bonus UC", name: "25500+ UC", price: 0, bonus: 0 },
     { key: "qr2100", category: "QR Bonus UC", name: "2100+ UC", price: 134000, bonus: 880 },
     { key: "qr4100", category: "QR Bonus UC", name: "4100+ UC", price: 250000, bonus: 1620 },
     { key: "qr9100", category: "QR Bonus UC", name: "9100+ UC", price: 483000, bonus: 3160 },
+    { key: "qr17500", category: "QR Bonus UC", name: "17500+ UC", price: 0, bonus: 0 },
+    { key: "qr25500", category: "QR Bonus UC", name: "25500+ UC", price: 0, bonus: 0 },
+    { key: "qr35500", category: "QR Bonus UC", name: "35500+ UC", price: 0, bonus: 0 },
     { key: "uc8100", category: "UC (ID ပေးရုံ)", name: "8100 UC", price: 468000, bonus: 3040 },
     { key: "uc3850", category: "UC (ID ပေးရုံ)", name: "3850 UC", price: 240000, bonus: 1600 },
     { key: "uc2460", category: "UC (ID ပေးရုံ)", name: "2460 UC", price: 178000, bonus: 1150 },
@@ -85,7 +86,8 @@ const initialState = {
     { key: "mlbb_package", title: "MLBB Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော MLBB package ကို ရွေးချယ်ပေးပါ။" },
     { key: "mlbb_id", title: "MLBB User ID နှင့် Zone ID တောင်းရန်", text: "Mobile Legends User ID နဲ့ Zone ID ကို ပို့ပေးပါ\nဥပမာ - 123456789 (1234)" },
     { key: "mlbb_approved", title: "MLBB Diamonds ထည့်သွင်းနေကြောင်း", text: "✅ Order #{order_id} ထည့်သွင်းနေပါပြီ!\n{package} ကို MLBB User ID {game_id} (Zone ID: {zone_id}) သို့ ထည့်သွင်းနေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
-    { key: "pubg_pass_approved", title: "PUBG Battle Pass လုပ်ဆောင်နေကြောင်း", text: "✅ Order #{order_id} ကို လက်ခံပြီးပါပြီ!\n{package} ကို PUBG ID {game_id} အတွက် ဆောင်ရွက်နေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" }
+    { key: "pubg_pass_approved", title: "PUBG Battle Pass လုပ်ဆောင်နေကြောင်း", text: "✅ Order #{order_id} ကို လက်ခံပြီးပါပြီ!\n{package} ကို PUBG ID {game_id} အတွက် ဆောင်ရွက်နေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
+    { key: "uc_completed", title: "UC ထည့်သွင်းပြီးစီးကြောင်း (Auto)", text: "🎉 Order #{order_id} ပြီးစီးပါပြီ!\n{package} ကို ID {game_id} သို့ ထည့်သွင်းပြီးပါပြီ။ ဝယ်ယူအားပေးမှုအတွက် ကျေးဇူးတင်ပါတယ် 🙏" }
   ]
 };
 
@@ -125,6 +127,28 @@ let pricingDraft = {};
 let pricingDraftExchangeRate = null;
 let broadcastImageFile = null;
 let broadcastPreviewUrl = "";
+let gamerspayState = {
+  configured: false,
+  autoFulfill: true,
+  balance: null,
+  currency: "USD",
+  balanceError: null,
+  pendingCount: 0,
+  rules: {}
+};
+
+const defaultDemoGamerspayRules = {
+  uc60: { enabled: true, items: [{ game: "pubg", sku: "60_uc", quantity: 1 }], costUsd: 0.89 },
+  uc325: { enabled: true, items: [{ game: "pubg", sku: "325_uc", quantity: 1 }], costUsd: 4.45 },
+  uc660: { enabled: true, items: [{ game: "pubg", sku: "660_uc", quantity: 1 }], costUsd: 8.9 },
+  uc720: { enabled: true, items: [{ game: "pubg", sku: "660_uc", quantity: 1 }, { game: "pubg", sku: "60_uc", quantity: 1 }], costUsd: 9.79 },
+  uc985: { enabled: true, items: [{ game: "pubg", sku: "660_uc", quantity: 1 }, { game: "pubg", sku: "325_uc", quantity: 1 }], costUsd: 13.35 },
+  uc1320: { enabled: true, items: [{ game: "pubg", sku: "660_uc", quantity: 2 }], costUsd: 17.8 },
+  uc1800: { enabled: true, items: [{ game: "pubg", sku: "1800_uc", quantity: 1 }], costUsd: 22.25 },
+  uc2460: { enabled: true, items: [{ game: "pubg", sku: "1800_uc", quantity: 1 }, { game: "pubg", sku: "660_uc", quantity: 1 }], costUsd: 31.15 },
+  uc3850: { enabled: true, items: [{ game: "pubg", sku: "3850_uc", quantity: 1 }], costUsd: 44.5 },
+  uc8100: { enabled: true, items: [{ game: "pubg", sku: "8100_uc", quantity: 1 }], costUsd: 89.0 }
+};
 
 function loadState() {
   try {
@@ -247,13 +271,14 @@ async function bridgeRequest(path, options = {}) {
 }
 
 async function loadLiveData() {
-  const [overview, products, orders, users, messages, pricing] = await Promise.all([
+  const [overview, products, orders, users, messages, pricing, gpStatus] = await Promise.all([
     bridgeRequest("/bridge/overview"),
     bridgeRequest("/bridge/packages"),
     bridgeRequest("/bridge/orders"),
     bridgeRequest("/bridge/users"),
     bridgeRequest("/bridge/steps"),
-    bridgeRequest("/bridge/pricing")
+    bridgeRequest("/bridge/pricing"),
+    bridgeRequest("/bridge/gamerspay/status").catch(() => null)
   ]);
   liveOverview = overview;
   state.products = products;
@@ -261,6 +286,7 @@ async function loadLiveData() {
   state.users = users;
   state.messages = messages;
   state.pricing = pricing;
+  if (gpStatus) gamerspayState = gpStatus;
   pricingDraft = {};
   pricingDraftExchangeRate = null;
 }
@@ -397,6 +423,61 @@ function statusBadge(status) {
   return `<span class="status-badge status-${escapeHtml(status)}">${escapeHtml(statusNames[status] || status)}</span>`;
 }
 
+const fulfillmentLabels = {
+  completed: "GP: ပြီးစီး",
+  pending_review: "GP: စစ်ဆေးနေ",
+  processing: "GP: ထည့်သွင်းနေ",
+  submitted: "GP: ပို့ပြီး",
+  submitting: "GP: ပို့နေသည်",
+  failed: "GP: မအောင်မြင်",
+  manual: "Manual"
+};
+
+function isGamersPayInFlight(status) {
+  return ["pending_review", "processing", "submitted", "submitting"].includes(String(status || "").toLowerCase());
+}
+
+function fulfillmentBadge(order) {
+  const st = String(order.fulfillmentStatus || "").toLowerCase();
+  if (!st && !order.fulfillmentProvider) return "";
+  let cls = "gp-idle";
+  if (st === "completed") cls = "gp-completed";
+  else if (isGamersPayInFlight(st)) cls = "gp-processing";
+  else if (st === "failed") cls = "gp-failed";
+  const label = fulfillmentLabels[st] || `GP: ${st}`;
+  return `<span class="gp-badge ${cls}">${escapeHtml(label)}</span>`;
+}
+
+function formatSkuList(items) {
+  if (!Array.isArray(items) || !items.length) return "";
+  return items.map((item) => (item.quantity > 1 ? `${item.sku} × ${item.quantity}` : item.sku)).join(" + ");
+}
+
+function renderGamersPayBar() {
+  const gp = liveMode
+    ? gamerspayState
+    : { configured: true, autoFulfill: gamerspayState.autoFulfill, balance: 61.48, currency: "USD", pendingCount: 0 };
+  const balanceText = !gp.configured
+    ? "API Key မထည့်ရသေး"
+    : gp.balanceError
+      ? `Error (${gp.balanceError})`
+      : gp.balance !== null && gp.balance !== undefined
+        ? `$${Number(gp.balance).toFixed(2)} ${gp.currency || "USD"}`
+        : "—";
+  const autoOn = Boolean(gp.autoFulfill);
+  return `<div class="gp-bar">
+    <div class="gp-bar-info">
+      <div class="gp-bar-stat"><span>GAMERSPAY API</span><strong>${gp.configured ? (liveMode ? "ချိတ်ဆက်ထားသည်" : "Demo Preview") : "ပိတ်ထားသည်"}</strong></div>
+      <div class="gp-bar-stat"><span>WALLET BALANCE</span><strong>${escapeHtml(balanceText)}</strong></div>
+      <div class="gp-bar-stat"><span>လုပ်ဆောင်ဆဲ ORDERS</span><strong>${gp.pendingCount || 0} ခု</strong></div>
+    </div>
+    <div class="gp-bar-actions">
+      <button class="gp-toggle-pill ${autoOn ? "on" : ""}" id="toggle-gamerspay-auto" ${liveMode && !gp.configured ? "disabled" : ""}>● Auto-Fulfill: ${autoOn ? "ON" : "OFF"}</button>
+      ${liveMode && gp.configured ? `<button class="button small" id="sync-gamerspay-all">↻ Status စစ်ရန်</button>` : ""}
+    </div>
+  </div>`;
+}
+
 function pageHeading(title, description, actions = "") {
   return `<div class="page-heading"><div><div class="eyebrow">UC & MLBB SHOP</div><h1>${title}</h1><p>${description}</p></div>${actions ? `<div class="heading-actions">${actions}</div>` : ""}</div>`;
 }
@@ -414,7 +495,7 @@ function recentOrdersTable(items) {
     return `<tr>
       <td><span class="cell-strong">#${order.id}</span><div class="cell-muted">${escapeHtml(order.time)}</div></td>
       <td><span class="cell-strong">${escapeHtml(order.user)}</span><div class="cell-muted">${escapeHtml(username || "Telegram username မရှိပါ")} · ID ${escapeHtml(order.userId)}</div>${chatUrl ? `<a class="table-action" href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram မှာဆက်သွယ်ရန် ↗</a>` : ""}</td>
-      <td>${escapeHtml(order.package)}</td><td class="money">${money(order.price)}</td><td>${statusBadge(order.status)}</td>
+      <td>${escapeHtml(order.package)}</td><td class="money">${money(order.price)}</td><td>${statusBadge(order.status)}${order.fulfillmentStatus ? `<div>${fulfillmentBadge(order)}</div>` : ""}</td>
       <td><button class="table-action" data-order-detail="${order.id}">ကြည့်ရန်</button></td>
     </tr>`;
   }).join("")}</tbody></table></div>`;
@@ -476,7 +557,8 @@ function renderOrders() {
     const matchesText = !search || [order.id, order.user, order.userId, order.package, order.gameId].some((value) => String(value).toLowerCase().includes(search));
     return matchesText && (orderFilter === "all" || order.status === orderFilter);
   });
-  return `${pageHeading("အော်ဒါများ", "အော်ဒါစာရင်း၊ ဝယ်ယူသူနှင့် ငွေပေးချေမှု အခြေအနေကို ကြည့်ရှုပါ။", `<button class="button" id="export-orders">↓ CSV ထုတ်ယူရန်</button>`)}
+  return `${pageHeading("အော်ဒါများ", "အော်ဒါစာရင်း၊ ဝယ်ယူသူနှင့် ငွေပေးချေမှု အခြေအနေကို ကြည့်ရှုပါ။", `${liveMode ? '<button class="button" id="refresh-orders">↻ ပြန်စစ်ရန်</button>' : ""}<button class="button" id="export-orders">↓ CSV ထုတ်ယူရန်</button>`)}
+    ${renderGamersPayBar()}
     <section class="panel">
       <div class="toolbar"><div class="toolbar-left"><label class="search-box"><span>⌕</span><input id="order-search" placeholder="Order, ID သို့မဟုတ် နာမည်ရှာရန်" value="${escapeHtml(orderSearch)}"></label><select id="order-filter" aria-label="Order status filter"><option value="all">အခြေအနေအားလုံး</option>${Object.entries(statusNames).map(([key, name]) => `<option value="${key}" ${orderFilter === key ? "selected" : ""}>${name}</option>`).join("")}</select></div><span class="cell-muted">စုစုပေါင်း ${items.length} ခု</span></div>
       ${recentOrdersTable(items)}<div class="table-footer"><span>${liveMode ? "Bot database" : "နမူနာအော်ဒါ"} ${state.orders.length} ခု</span><span>${liveMode ? "Live server" : "Demo data"}</span></div>
@@ -491,9 +573,11 @@ function renderProducts() {
   });
   const groups = [...new Set(items.map((product) => product.category))];
   const exchangeRate = Number(pricingDraftExchangeRate ?? state.pricing.exchangeRate) || 0;
+  const rulesMap = liveMode ? (gamerspayState.rules || {}) : defaultDemoGamerspayRules;
+  const hasGpRules = Object.values(rulesMap).some((rule) => rule.costUsd !== null && rule.costUsd !== undefined);
   return `${pageHeading("စျေးနှုန်းများ", liveMode ? "Package စျေးနှုန်းပြောင်းလဲမှုများသည် bot နှင့်ချက်ချင်း sync ဖြစ်ပါမည်။" : "Package စျေးနှုန်းကို လွယ်ကူစွာ ပြင်ဆင်နိုင်ပါသည်။ ပြင်ဆင်မှုများသည် browser ထဲတွင်သာ သိမ်းမည်။", `<button class="button" id="reset-prices">ပြန်လည်သတ်မှတ်ရန်</button>`)}
     <section class="panel pricing-panel">
-      <div class="panel-heading"><div><h2>ဒေါ်လာနှုန်းနှင့် အမြတ်တွက်ချက်မှု</h2><p>USD အရင်း × ဒေါ်လာနှုန်း + Package အမြတ် (Ks) = ရောင်းစျေး</p></div></div>
+      <div class="panel-heading"><div><h2>ဒေါ်လာနှုန်းနှင့် အမြတ်တွက်ချက်မှု</h2><p>USD အရင်း × ဒေါ်လာနှုန်း + Package အမြတ် (Ks) = ရောင်းစျေး</p></div>${hasGpRules ? `<button class="button small" id="fill-gamerspay-costs">⚡ GamersPay USD အရင်းဖြည့်ရန်</button>` : ""}</div>
       <div class="pricing-controls">
         <div class="field"><label class="form-label" for="exchange-rate">ဒေါ်လာနှုန်း (၁ USD = Ks)</label><input class="input" id="exchange-rate" type="number" min="0.01" max="10000000" step="0.01" value="${exchangeRate || ""}" placeholder="ဥပမာ - 4500" inputmode="decimal"></div>
         <div class="pricing-help">Package တစ်ခုချင်းစီ၏ USD အရင်းနှင့် အမြတ်ကို ဖြည့်ပြီးနောက် သိမ်းပါ။ ထည့်ထားသော Package များ၏ ရောင်းစျေးကို အလိုအလျောက်တွက်ချက်ပြီး bot ထဲတွင် update လုပ်ပါမည်။</div>
@@ -502,7 +586,7 @@ function renderProducts() {
     </section>
     <section class="panel">
       <div class="toolbar"><div class="toolbar-left"><label class="search-box"><span>⌕</span><input id="product-search" placeholder="Package ရှာရန်" value="${escapeHtml(productSearch)}"></label><select id="product-category" aria-label="အမျိုးအစားရွေးရန်"><option value="all">အမျိုးအစားအားလုံး</option>${[...new Set(state.products.map((product) => product.category))].map((category) => `<option value="${escapeHtml(category)}" ${productCategory === category ? "selected" : ""}>${escapeHtml(category)}</option>`).join("")}</select></div><span class="cell-muted">${items.length} packages</span></div>
-      ${groups.map((category) => `<div class="product-category">${escapeHtml(category)}</div><div class="table-wrap"><table><thead><tr><th>PACKAGE</th><th>ဘတ် (B)</th><th>အရင်း (USD)</th><th>အမြတ် (Ks)</th><th>တွက်ထားသောစျေး</th><th>လက်ရှိစျေး</th><th></th></tr></thead><tbody>${items.filter((product) => product.category === category).map((product) => {
+      ${groups.map((category) => `<div class="product-category">${escapeHtml(category)}</div><div class="table-wrap"><table><thead><tr><th>PACKAGE</th><th>ဘတ် (B)</th><th>GAMERSPAY AUTO</th><th>အရင်း (USD)</th><th>အမြတ် (Ks)</th><th>တွက်ထားသောစျေး</th><th>လက်ရှိစျေး</th><th></th></tr></thead><tbody>${items.filter((product) => product.category === category).map((product) => {
         const pricing = pricingDraft[product.key] || state.pricing.packages?.[product.key] || {};
         const costUsd = pricing.costUsd ?? "";
         const profitKs = pricing.profitKs ?? "";
@@ -510,8 +594,13 @@ function renderProducts() {
         const calculated = configured && exchangeRate
           ? calculatedPackagePrice(costUsd, exchangeRate, profitKs)
           : null;
+        const gpRule = rulesMap[product.key];
+        const gpCell = gpRule
+          ? `<div><button class="gp-toggle-pill ${gpRule.enabled ? "on" : ""}" type="button" data-toggle-gp-pkg="${escapeHtml(product.key)}">Auto: ${gpRule.enabled ? "ON" : "OFF"}</button></div><div class="cell-muted">${escapeHtml(formatSkuList(gpRule.items))}${gpRule.rawCostUsd || gpRule.costUsd ? ` · $${Number(gpRule.rawCostUsd ?? gpRule.costUsd).toFixed(3).replace(/\.?0+$/, "")}` : ""}</div>`
+          : `<span class="cell-muted">Manual</span>`;
         return `<tr><td><span class="cell-strong">${escapeHtml(product.name)}</span><div class="cell-muted">Code: ${escapeHtml(product.key)}</div></td>
           <td>${product.bonus ? `${Number(product.bonus).toLocaleString()} B` : '<span class="cell-muted">—</span>'}</td>
+          <td>${gpCell}</td>
           <td><input class="input pricing-input" id="pricing-cost-${escapeHtml(product.key)}" type="number" min="0" max="1000000" step="0.01" value="${escapeHtml(costUsd)}" placeholder="USD" inputmode="decimal" aria-label="${escapeHtml(product.name)} အရင်း USD"></td>
           <td><input class="input pricing-input" id="pricing-profit-${escapeHtml(product.key)}" type="number" min="0" max="2000000000" step="1" value="${escapeHtml(profitKs)}" placeholder="Ks" inputmode="numeric" aria-label="${escapeHtml(product.name)} အမြတ် Ks"></td>
           <td class="price-cell" data-calculated-price="${escapeHtml(product.key)}">${calculated === null ? '<span class="cell-muted">—</span>' : money(calculated)}</td>
@@ -753,6 +842,18 @@ function showOrderDetail(id) {
   const customer = state.users.find((user) => user.id === String(order.userId));
   const username = order.username || customer?.username;
   const chatUrl = telegramChatUrl(order.userId, username);
+  const gpItems = Array.isArray(order.fulfillmentItems) ? order.fulfillmentItems : [];
+  const gpSection = (order.fulfillmentProvider === "gamerspay" || order.gamerspayMapped)
+    ? `<div class="gp-detail-box">
+        <div class="preview-label">GAMERSPAY AUTO-FULFILLMENT</div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px">
+          <div>${order.fulfillmentStatus ? fulfillmentBadge(order) : `<span class="gp-badge gp-idle">${order.gamerspayEnabled && gamerspayState.autoFulfill ? "အတည်ပြုပြီးပါက Auto ပို့မည်" : "Auto ပိတ်ထား (Manual ဖြင့်ပို့နိုင်)"}</span>`}</div>
+          ${order.fulfillmentOrderId ? `<span class="cell-muted">API ID: <strong style="color:var(--text)">${escapeHtml(order.fulfillmentOrderId)}</strong></span>` : ""}
+        </div>
+        ${order.fulfillmentMessage ? `<p class="form-hint" style="margin-top:8px">${escapeHtml(order.fulfillmentMessage)}</p>` : ""}
+        ${gpItems.length ? `<div class="gp-item-list">${gpItems.map((item) => `<div class="gp-item-row"><span><strong>${escapeHtml(item.sku)}</strong> × ${item.quantity}</span><span>${escapeHtml(item.apiOrderId || "—")}</span><span>${escapeHtml(item.status)}${item.message ? ` · ${escapeHtml(item.message)}` : ""}</span></div>`).join("")}</div>` : ""}
+      </div>`
+    : "";
   const body = `<div class="detail-grid">
     <div class="detail-item"><span>ORDER ID</span><strong>#${order.id}</strong></div>
     <div class="detail-item"><span>အခြေအနေ</span>${statusBadge(order.status)}</div>
@@ -765,14 +866,60 @@ function showOrderDetail(id) {
     <div class="detail-item"><span>${order.gameType === "mlbb" ? "MLBB USER ID" : "PUBG GAME ID"}</span><strong>${escapeHtml(order.gameId)}</strong></div>
     ${order.server && order.server !== "-" ? `<div class="detail-item"><span>${order.gameType === "mlbb" ? "ZONE ID" : "SERVER"}</span><strong>${escapeHtml(order.server)}</strong></div>` : ""}
     <div class="detail-item"><span>အော်ဒါတင်ချိန်</span><strong>${escapeHtml(order.time)}</strong></div>
-  </div>`;
+  </div>${gpSection}`;
   const contactButton = chatUrl ? `<a class="button" href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram မှာဆက်သွယ်ရန် ↗</a>` : "";
+  let gpActionButton = "";
+  if (liveMode && order.status === "approved" && order.gamerspayMapped && gamerspayState.configured) {
+    if (!order.fulfillmentStatus || order.fulfillmentStatus === "failed" || order.fulfillmentStatus === "manual") {
+      gpActionButton = `<button class="button primary" id="fulfill-gamerspay">${order.fulfillmentStatus === "failed" ? "↻ GamersPay ပြန်ပို့ရန်" : "⚡ GamersPay ဖြင့်ထည့်ရန်"}</button>`;
+    } else if (isGamersPayInFlight(order.fulfillmentStatus)) {
+      gpActionButton = `<button class="button" id="sync-gamerspay-order">↻ GamersPay Status စစ်ရန်</button>`;
+    }
+  }
   const footer = order.status === "pending"
     ? `${contactButton}<button class="button danger" id="reject-order">ပယ်ချရန်</button><button class="button primary" id="approve-order">✓ အတည်ပြုရန်</button>`
-    : `${contactButton}<button class="button" data-close-modal>ပိတ်ရန်</button>`;
+    : `${contactButton}${gpActionButton}<button class="button" data-close-modal>ပိတ်ရန်</button>`;
   showModal(`အော်ဒါ #${order.id}`, "အော်ဒါအသေးစိတ်", body, footer, true);
   document.getElementById("approve-order")?.addEventListener("click", () => updateOrderStatus(order, "approved"));
   document.getElementById("reject-order")?.addEventListener("click", () => updateOrderStatus(order, "rejected"));
+  document.getElementById("fulfill-gamerspay")?.addEventListener("click", () => triggerGamersPayOrder(order));
+  document.getElementById("sync-gamerspay-order")?.addEventListener("click", () => syncGamersPayOrder(order));
+}
+
+async function triggerGamersPayOrder(order) {
+  const button = document.getElementById("fulfill-gamerspay");
+  if (button) button.disabled = true;
+  try {
+    const res = await bridgeRequest(`/bridge/orders/${order.id}/fulfill`, { method: "POST" });
+    if (res.order) Object.assign(order, res.order);
+    gamerspayState = await bridgeRequest("/bridge/gamerspay/status").catch(() => gamerspayState);
+    renderPage();
+    showOrderDetail(order.id);
+    if (res.result?.ok) {
+      toast(`Order #${order.id} ကို GamersPay သို့ ပို့ပြီးပါပြီ (${res.result.orderId})။`);
+    } else {
+      toast(`GamersPay error: ${res.result?.error || res.result?.message || "မအောင်မြင်ပါ"}`);
+    }
+  } catch (error) {
+    toast(`GamersPay ပို့မရပါ: ${error.message}`);
+    if (button) button.disabled = false;
+  }
+}
+
+async function syncGamersPayOrder(order) {
+  const button = document.getElementById("sync-gamerspay-order");
+  if (button) button.disabled = true;
+  try {
+    const res = await bridgeRequest(`/bridge/orders/${order.id}/sync`, { method: "POST" });
+    if (res.order) Object.assign(order, res.order);
+    gamerspayState = await bridgeRequest("/bridge/gamerspay/status").catch(() => gamerspayState);
+    renderPage();
+    showOrderDetail(order.id);
+    toast(`Order #${order.id} GamersPay status: ${order.fulfillmentStatus || "updated"}`);
+  } catch (error) {
+    toast(`Status စစ်မရပါ: ${error.message}`);
+    if (button) button.disabled = false;
+  }
 }
 
 async function updateOrderStatus(order, status) {
@@ -782,6 +929,7 @@ async function updateOrderStatus(order, status) {
         method: "PATCH",
         body: JSON.stringify({ status })
       }));
+      gamerspayState = await bridgeRequest("/bridge/gamerspay/status").catch(() => gamerspayState);
     } else {
       order.status = status;
     }
@@ -791,9 +939,15 @@ async function updateOrderStatus(order, status) {
   }
   document.getElementById("modal-root").innerHTML = "";
   renderPage();
-  toast(liveMode
-    ? `Order #${order.id} ကို ${statusNames[order.status] || order.status} အဖြစ်ပြောင်းပြီးပါပြီ။`
-    : `Order #${order.id} ကို ${statusNames[status]} အဖြစ် demo သိမ်းဆည်းပြီးပါပြီ။`);
+  if (liveMode && order.fulfillmentStatus === "failed") {
+    toast(`Order #${order.id} အတည်ပြုပြီးသော်လည်း GamersPay မအောင်မြင်ပါ: ${order.fulfillmentMessage || ""}`);
+  } else if (liveMode && order.fulfillmentOrderId) {
+    toast(`Order #${order.id} အတည်ပြုပြီး · GamersPay ${order.fulfillmentOrderId} (${order.fulfillmentStatus})`);
+  } else {
+    toast(liveMode
+      ? `Order #${order.id} ကို ${statusNames[order.status] || order.status} အဖြစ်ပြောင်းပြီးပါပြီ။`
+      : `Order #${order.id} ကို ${statusNames[status]} အဖြစ် demo သိမ်းဆည်းပြီးပါပြီ။`);
+  }
 }
 
 function showUserDetail(id) {
@@ -920,6 +1074,92 @@ function bindPageEvents() {
   }));
   document.getElementById("apply-pricing")?.addEventListener("click", savePricing);
   document.getElementById("export-orders")?.addEventListener("click", exportOrders);
+  document.getElementById("refresh-orders")?.addEventListener("click", async () => {
+    try {
+      await loadLiveData();
+      renderPage();
+      toast("အော်ဒါစာရင်းကို ပြန်လည်စစ်ဆေးပြီးပါပြီ။");
+    } catch (error) {
+      toast(`ပြန်စစ်မရပါ: ${error.message}`);
+    }
+  });
+  document.getElementById("toggle-gamerspay-auto")?.addEventListener("click", async () => {
+    const next = !gamerspayState.autoFulfill;
+    if (!liveMode) {
+      gamerspayState.autoFulfill = next;
+      renderPage();
+      toast(`Demo: GamersPay Auto-Fulfill ${next ? "ON" : "OFF"}`);
+      return;
+    }
+    try {
+      const res = await bridgeRequest("/bridge/gamerspay/settings", {
+        method: "PATCH",
+        body: JSON.stringify({ autoFulfill: next })
+      });
+      gamerspayState.autoFulfill = res.autoFulfill;
+      renderPage();
+      toast(`GamersPay Auto-Fulfill ကို ${res.autoFulfill ? "ON" : "OFF"} ပြောင်းပြီးပါပြီ။`);
+    } catch (error) {
+      toast(`Setting ပြောင်းမရပါ: ${error.message}`);
+    }
+  });
+  document.getElementById("sync-gamerspay-all")?.addEventListener("click", async () => {
+    const button = document.getElementById("sync-gamerspay-all");
+    if (button) button.disabled = true;
+    try {
+      const res = await bridgeRequest("/bridge/gamerspay/sync-all", { method: "POST" });
+      await loadLiveData();
+      renderPage();
+      toast(`GamersPay စစ်ဆေးပြီး · Checked: ${res.checked}, Completed: ${res.completed}, Failed: ${res.failed}`);
+    } catch (error) {
+      toast(`Status စစ်မရပါ: ${error.message}`);
+      if (button) button.disabled = false;
+    }
+  });
+  document.querySelectorAll("[data-toggle-gp-pkg]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const pkgKey = button.dataset.toggleGpPkg;
+      const rulesMap = liveMode ? (gamerspayState.rules || {}) : defaultDemoGamerspayRules;
+      const current = Boolean(rulesMap[pkgKey]?.enabled);
+      const next = !current;
+      if (!liveMode) {
+        if (defaultDemoGamerspayRules[pkgKey]) defaultDemoGamerspayRules[pkgKey].enabled = next;
+        renderPage();
+        toast(`Demo: ${pkgKey} Auto-Fulfill ${next ? "ON" : "OFF"}`);
+        return;
+      }
+      try {
+        const res = await bridgeRequest("/bridge/gamerspay/settings", {
+          method: "PATCH",
+          body: JSON.stringify({ pkgKey, enabled: next })
+        });
+        for (const [key, val] of Object.entries(res.rules || {})) {
+          if (gamerspayState.rules[key]) gamerspayState.rules[key].enabled = val.enabled;
+        }
+        renderPage();
+        toast(`${pkgKey} Auto-Fulfill ကို ${next ? "ON" : "OFF"} ပြောင်းပြီးပါပြီ။`);
+      } catch (error) {
+        toast(`Package toggle မရပါ: ${error.message}`);
+      }
+    });
+  });
+  document.getElementById("fill-gamerspay-costs")?.addEventListener("click", () => {
+    const rulesMap = liveMode ? (gamerspayState.rules || {}) : defaultDemoGamerspayRules;
+    let filled = 0;
+    for (const product of state.products) {
+      const rule = rulesMap[product.key];
+      if (!rule || rule.costUsd === null || rule.costUsd === undefined) continue;
+      const costText = Number(rule.costUsd).toFixed(2);
+      const existing = pricingDraft[product.key] || state.pricing.packages?.[product.key] || {};
+      const profitVal = document.getElementById(`pricing-profit-${product.key}`)?.value ?? existing.profitKs ?? "";
+      pricingDraft[product.key] = { costUsd: costText, profitKs: profitVal };
+      const input = document.getElementById(`pricing-cost-${product.key}`);
+      if (input) input.value = costText;
+      filled += 1;
+    }
+    updatePricingPreview();
+    toast(`GamersPay USD အရင်း ${filled} ခု ဖြည့်ပြီးပါပြီ။ သိမ်းရန် "တွက်ချက်ပြီး စျေးနှုန်းသိမ်းရန်" ကို နှိပ်ပါ။`);
+  });
   document.getElementById("reset-prices")?.addEventListener("click", () => {
     showModal("စျေးနှုန်း ပြန်သတ်မှတ်ရန်", liveMode ? "Bot မူလ package စျေးနှုန်းများသို့ ပြန်ထားမည်။" : "နမူနာ package စျေးနှုန်းများအတိုင်း ပြန်လည်ထားရှိမည်။", `<p class="modal-text">${liveMode ? "ပြင်ထားသောစျေးနှုန်းများကို ဖယ်ရှားပြီး bot ရှိမူလစျေးနှုန်းများ အသုံးပြုမည်။" : "Browser ထဲတွင်ပြင်ထားသော စျေးနှုန်းများကို မူလ demo အတိုင်း ပြန်ထားမည်။"}</p>`, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="confirm-reset">ပြန်သတ်မှတ်ရန်</button>`);
     document.getElementById("confirm-reset").addEventListener("click", async () => {
