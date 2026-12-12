@@ -154,6 +154,24 @@ tbody tr:hover { background: #1c212b; }
 .status-pending { background: #1d2737; color: var(--blue); }
 .status-approved { background: #1c3028; color: var(--green); }
 .status-rejected, .status-cancelled { background: #322226; color: var(--red); }
+.gp-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 7px; border-radius: 20px; font-size: 9px; font-weight: 600; }
+.gp-badge.gp-completed { background: #1c3028; color: var(--green); }
+.gp-badge.gp-processing { background: #1d2737; color: var(--blue); }
+.gp-badge.gp-failed { background: #322226; color: var(--red); }
+.gp-badge.gp-idle { background: #222834; color: var(--muted); }
+.gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; padding: 14px 17px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+.gp-bar-info { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.gp-bar-stat { display: grid; gap: 3px; }
+.gp-bar-stat span { color: var(--subtle); font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.gp-bar-stat strong { font-size: 13px; color: var(--text); }
+.gp-bar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gp-toggle-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid var(--border); border-radius: 20px; background: #12151d; color: var(--muted); font-size: 9px; font-weight: 600; cursor: pointer; transition: .15s; }
+.gp-toggle-pill.on { border-color: #3e5927; background: #1f2b17; color: var(--lime); }
+.gp-toggle-pill:hover { border-color: #444c5c; }
+.gp-detail-box { margin-top: 15px; padding: 13px; border: 1px solid var(--border); border-radius: 10px; background: #141821; }
+.gp-detail-box .preview-label { margin-bottom: 8px; }
+.gp-item-list { display: grid; gap: 7px; margin-top: 8px; }
+.gp-item-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid #252b37; border-radius: 8px; background: #10141c; font-size: 10px; }
 .table-action { border: 0; background: transparent; color: var(--lime); font-size: 10px; text-decoration: none; cursor: pointer; }
 .table-action:hover { text-decoration: underline; }
 .table-empty { padding: 35px 15px; color: var(--muted); text-align: center; }
