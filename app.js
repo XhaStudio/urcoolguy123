@@ -1,6 +1,9 @@
 const STORAGE_KEY = "uc-hub-admin-demo-v1";
+const SERVER_URL = String(window.UC_MINIAPP_CONFIG?.serverUrl || "").trim().replace(/\/+$/, "");
+const ADMIN_USERNAME = String(window.UC_MINIAPP_CONFIG?.username || "admin");
 
 const initialState = {
+  pricing: { exchangeRate: null, packages: {} },
   products: [
     { key: "qr17500", category: "QR Bonus UC", name: "17500+ UC", price: 0, bonus: 0 },
     { key: "qr25500", category: "QR Bonus UC", name: "25500+ UC", price: 0, bonus: 0 },
@@ -51,11 +54,11 @@ const initialState = {
     { id: "9837102456", name: "Aye Chan", username: "@ayechan_7", joined: "2026-12-07", orders: 1, spent: 106000, lastSeen: "၂ ရက်" }
   ],
   messages: [
-    { title: "စတင်မိတ်ဆက်", text: "မင်္ဂလာပါ 🙏\nPUBG UC Shop မှ ကြိုဆိုပါတယ်။ UC ဝယ်ယူရန် အောက်ပါခလုတ်ကို နှိပ်ပါ။" },
-    { title: "Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော UC အမျိုးအစားကို ရွေးချယ်ပေးပါ။" },
-    { title: "Game ID တောင်းရန်", text: "သင့် PUBG Game ID ကို ပို့ပေးပါ။\nဥပမာ - 5123456789" },
-    { title: "ငွေလွှဲရန်", text: "အောက်ပါအကောင့်သို့ ငွေလွှဲပြီး screenshot ပို့ပေးပါ။\nKPay / WavePay: 09-xxxxxxxxx\nအမည်: ဆိုင်အမည်" },
-    { title: "Order အတည်ပြုရန်", text: "✅ Order အတည်ပြုပြီးပါပြီ။ ဝယ်ယူအားပေးမှုအတွက် ကျေးဇူးတင်ပါတယ် 🙏" }
+    { key: "welcome", title: "စတင်မိတ်ဆက်", text: "မဂ်လာပါ\n\nPUBG UC /QR Bonus စိတ်ကြိုက်ဝယ်ယူနိုင်ပါပီခင်ဗျာ" },
+    { key: "package", title: "Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော UC အမျိုးအစားကို ရွေးချယ်ပေးပါ။" },
+    { key: "id", title: "Game ID တောင်းရန်", text: "သင့် PUBG Character ID ကို ပို့ပေးပါ\nဥပမာ - 5123456789" },
+    { key: "payment", title: "ငွေလွှဲရန်", text: "{order_header}\n\n{amount}\n\nငွေလွှဲရန်\n{pay_info}\n\nငွေလွှဲပြီးရင် screenshot ကို ဒီမှာ ပို့ပေးပါ 📸" },
+    { key: "approved", title: "UC ထည့်သွင်းနေကြောင်း", text: "✅ Order #{order_id} ထည့်သွင်းနေပါပြီ!\n{package} ကို ID {game_id} သို့ UCဖြည့်နေပါပြီ 15 မိနစ်အတွင်းမရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" }
   ]
 };
 
@@ -73,6 +76,8 @@ const statusNames = {
   approved: "ပြီးစီး",
   rejected: "ပယ်ချ",
   cancelled: "ပယ်ဖျက်",
+  qr_awaiting_id: "Game ID ပို့ရန်",
+  qr_waiting_qr_photo_input: "QR ပုံပို့ရန်",
   qr_waiting_scan: "QR Scan စောင့်",
   qr_waiting_qr_photo: "QR ပုံစောင့်",
   qr_waiting_bonus: "Bonus စောင့်"
@@ -85,6 +90,14 @@ let orderFilter = "all";
 let userSearch = "";
 let productSearch = "";
 let productCategory = "all";
+let sessionToken = null;
+let activeUsername = ADMIN_USERNAME;
+let liveMode = false;
+let liveOverview = null;
+let pricingDraft = {};
+let pricingDraftExchangeRate = null;
+let broadcastImageFile = null;
+let broadcastPreviewUrl = "";
 
 function loadState() {
   try {
@@ -95,7 +108,10 @@ function loadState() {
       products: Array.isArray(saved.products) ? saved.products : structuredClone(initialState.products),
       orders: structuredClone(initialState.orders),
       users: structuredClone(initialState.users),
-      messages: Array.isArray(saved.messages) ? saved.messages : structuredClone(initialState.messages)
+      messages: Array.isArray(saved.messages) ? saved.messages : structuredClone(initialState.messages),
+      pricing: saved.pricing && typeof saved.pricing === "object"
+        ? saved.pricing
+        : structuredClone(initialState.pricing)
     };
   } catch (error) {
     console.warn("Could not load saved demo data:", error);
@@ -105,7 +121,11 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ products: state.products, messages: state.messages }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      products: state.products,
+      messages: state.messages,
+      pricing: state.pricing
+    }));
   } catch (error) {
     console.error("Could not save demo data:", error);
     toast("Browser ထဲတွင် သိမ်းဆည်း၍မရပါ။ Browser storage ကို စစ်ဆေးပါ။");
@@ -122,6 +142,30 @@ function money(value) {
   return `${Number(value || 0).toLocaleString("en-US")} Ks`;
 }
 
+function telegramChatUrl(userId, username) {
+  const cleanUsername = String(username || "").replace(/^@/, "");
+  if (/^[A-Za-z0-9_]{5,32}$/.test(cleanUsername)) {
+    return `https://t.me/${cleanUsername}`;
+  }
+  const cleanId = String(userId || "");
+  return /^\d+$/.test(cleanId) ? `tg://user?id=${encodeURIComponent(cleanId)}` : "";
+}
+
+function calculatedPackagePrice(costUsd, exchangeRate, profitKs) {
+  const toCents = (value) => {
+    const text = String(value);
+    if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null;
+    const [whole, fraction = ""] = text.split(".");
+    return BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
+  };
+  const costCents = toCents(costUsd);
+  const rateCents = toCents(exchangeRate);
+  const profitText = String(profitKs);
+  if (costCents === null || rateCents === null || !/^\d+$/.test(profitText)) return null;
+  const price = (costCents * rateCents + 5000n) / 10000n + BigInt(profitText);
+  return price <= 2_000_000_000n ? Number(price) : null;
+}
+
 function compact(value) {
   return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
 }
@@ -133,6 +177,181 @@ function toast(message) {
   item.textContent = message;
   region.append(item);
   window.setTimeout(() => item.remove(), 3600);
+}
+
+async function bridgeRequest(path, options = {}) {
+  const headers = { Accept: "application/json", ...options.headers };
+  if (sessionToken) {
+    headers.Authorization = `Bearer ${sessionToken}`;
+  }
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  const response = await fetch(`${SERVER_URL}${path}`, { ...options, headers });
+  let payload = {};
+  try {
+    payload = await response.json();
+  } catch {
+    payload = {};
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      sessionToken = null;
+      if (path !== "/bridge/auth/login") {
+        liveMode = false;
+        liveOverview = null;
+        updateModeBanner();
+        showBridgeLogin();
+      }
+    }
+    throw new Error(payload.detail || `Server request failed (${response.status})`);
+  }
+  return payload;
+}
+
+async function loadLiveData() {
+  const [overview, products, orders, users, messages, pricing] = await Promise.all([
+    bridgeRequest("/bridge/overview"),
+    bridgeRequest("/bridge/packages"),
+    bridgeRequest("/bridge/orders"),
+    bridgeRequest("/bridge/users"),
+    bridgeRequest("/bridge/steps"),
+    bridgeRequest("/bridge/pricing")
+  ]);
+  liveOverview = overview;
+  state.products = products;
+  state.orders = orders;
+  state.users = users;
+  state.messages = messages;
+  state.pricing = pricing;
+  pricingDraft = {};
+  pricingDraftExchangeRate = null;
+}
+
+function updateModeBanner() {
+  const live = liveMode;
+  document.getElementById("server-logout").hidden = !live;
+  document.getElementById("change-password").hidden = !live;
+  document.getElementById("mode-pill").innerHTML = `<span></span>${live ? "LIVE SERVER" : SERVER_URL ? "LOGIN REQUIRED" : "DEMO MODE"}`;
+  document.getElementById("mode-notice").innerHTML = live
+    ? `<span>ⓘ</span><p><strong>Bot Mini App server သို့ ချိတ်ဆက်ထားသည်</strong> — ပြောင်းလဲမှုများသည် bot database သို့ သက်ရောက်ပြီး ကြေညာချက်များကို Telegram သို့ ပို့မည်။</p>`
+    : `<span>ⓘ</span><p><strong>${SERVER_URL ? "Admin login လိုအပ်သည်" : "Demo dashboard"}</strong> — ${SERVER_URL ? "Live data ကိုကြည့်ရန် admin login ဝင်ပါ။" : "ဤစာမျက်နှာရှိ ပြောင်းလဲမှုများသည် ဤ browser ထဲတွင်သာ သိမ်းဆည်းပါသည်။ Bot နှင့် အမှန်တကယ်ချိတ်ဆက်ထားခြင်း မရှိပါ။"}</p>`;
+  document.getElementById("server-status-text").textContent = live
+    ? "Bot server ချိတ်ဆက်ထားသည်"
+    : SERVER_URL ? "Login လုပ်ရန်လိုအပ်သည်" : "Demo · ချိတ်ဆက်မထားပါ";
+  document.getElementById("server-status-label").textContent = live
+    ? "ONLINE" : SERVER_URL ? "LOCKED" : "OFFLINE";
+  document.getElementById("server-status-dot").style.background = live
+    ? "var(--green)" : "var(--orange)";
+}
+
+function showBridgeLogin() {
+  if (!SERVER_URL) return;
+  const body = `<div class="field"><label class="form-label" for="admin-username">Admin username</label><input class="input" id="admin-username" value="${escapeHtml(activeUsername)}" autocomplete="username" required></div><div class="field"><label class="form-label" for="admin-password">Admin password</label><input class="input" id="admin-password" type="password" autocomplete="current-password" required><p class="form-hint">Login token ကို browser memory ထဲမှာသာ ထားပါသည်။ Refresh လုပ်လျှင် ပြန်ဝင်ရပါမည်။ HTTPS server URL ကိုသာ အသုံးပြုပါ။</p></div>`;
+  showModal("Admin login", `Server: ${escapeHtml(SERVER_URL)}`, body, `<button class="button primary" id="bridge-login">Login ဝင်ရန်</button>`);
+  document.getElementById("bridge-login").addEventListener("click", async () => {
+    const usernameInput = document.getElementById("admin-username");
+    const passwordInput = document.getElementById("admin-password");
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+    if (!username || !password) {
+      usernameInput.reportValidity();
+      passwordInput.reportValidity();
+      return;
+    }
+    const button = document.getElementById("bridge-login");
+    button.disabled = true;
+    try {
+      const session = await bridgeRequest("/bridge/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+      });
+      sessionToken = session.token;
+      activeUsername = username;
+      await loadLiveData();
+      liveMode = true;
+      document.getElementById("modal-root").innerHTML = "";
+      updateModeBanner();
+      renderPage();
+      toast("Bot Mini App server သို့ ချိတ်ဆက်ပြီးပါပြီ။");
+    } catch (error) {
+      sessionToken = null;
+      toast(`Login/server error: ${error.message}`);
+      button.disabled = false;
+      passwordInput.focus();
+    }
+  });
+}
+
+function showChangePassword() {
+  const body = `<div class="field"><label class="form-label" for="change-username">Admin username</label><input class="input" id="change-username" autocomplete="username" required><p class="form-hint">Password ပြောင်းရန် username ကို အရင်အတည်ပြုပါ။</p></div>`;
+  showModal("Admin password ပြောင်းရန်", "", body, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="verify-change-username">ဆက်လုပ်ရန်</button>`);
+  document.getElementById("verify-change-username").addEventListener("click", () => {
+    const usernameInput = document.getElementById("change-username");
+    const username = usernameInput.value.trim();
+    if (!username) {
+      usernameInput.reportValidity();
+      return;
+    }
+    if (username !== activeUsername) {
+      toast("Login ဝင်ထားသော admin username ကို မှန်ကန်စွာ ထည့်ပါ။");
+      usernameInput.focus();
+      return;
+    }
+    showPasswordChangeForm(username);
+  });
+}
+
+function showPasswordChangeForm(username) {
+  const body = `<div class="field"><label class="form-label" for="current-password">လက်ရှိ password</label><input class="input" id="current-password" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label class="form-label" for="new-password">Password အသစ်</label><input class="input" id="new-password" type="password" autocomplete="new-password" minlength="6" required><p class="form-hint">အနည်းဆုံး 6 လုံး။ Admin username အားလုံးအတွက် password ပြောင်းလဲပါမည်။</p></div>
+    <div class="field"><label class="form-label" for="confirm-password">Password အသစ် အတည်ပြုရန်</label><input class="input" id="confirm-password" type="password" autocomplete="new-password" minlength="6" required></div>`;
+  showModal("Admin password ပြောင်းရန်", `${escapeHtml(username)} · လက်ရှိ password ကို အတည်ပြုပါ။`, body, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="save-password">Password ပြောင်းရန်</button>`);
+  document.getElementById("save-password").addEventListener("click", async () => {
+    const currentInput = document.getElementById("current-password");
+    const newInput = document.getElementById("new-password");
+    const confirmInput = document.getElementById("confirm-password");
+    const currentPassword = currentInput.value;
+    const newPassword = newInput.value;
+    const confirmation = confirmInput.value;
+
+    confirmInput.setCustomValidity(
+      newPassword === confirmation ? "" : "Password အသစ်နှစ်ခု မကိုက်ညီပါ။"
+    );
+    if (!username || !currentPassword || !newPassword || !confirmation) {
+      currentInput.reportValidity();
+      newInput.reportValidity();
+      confirmInput.reportValidity();
+      return;
+    }
+    if (newPassword.length < 6 || newPassword !== confirmation) {
+      newInput.reportValidity();
+      confirmInput.reportValidity();
+      return;
+    }
+
+    const button = document.getElementById("save-password");
+    button.disabled = true;
+    try {
+      await bridgeRequest("/bridge/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({ username, currentPassword, newPassword })
+      });
+      document.getElementById("modal-root").innerHTML = "";
+      sessionToken = null;
+      liveMode = false;
+      liveOverview = null;
+      updateModeBanner();
+      renderPage();
+      showBridgeLogin();
+      toast("Password ပြောင်းပြီးပါပြီ။ Password အသစ်ဖြင့် ပြန်ဝင်ပါ။");
+    } catch (error) {
+      toast(`Password ပြောင်းမရပါ: ${error.message}`);
+      button.disabled = false;
+      currentInput.focus();
+    }
+  });
+  document.getElementById("confirm-password").addEventListener("input", (event) => {
+    event.target.setCustomValidity("");
+  });
 }
 
 function statusBadge(status) {
@@ -149,22 +368,26 @@ function statCard(title, value, foot, icon) {
 
 function recentOrdersTable(items) {
   if (!items.length) return `<div class="table-empty">အော်ဒါ မတွေ့ပါ။</div>`;
-  return `<div class="table-wrap"><table><thead><tr><th>ORDER</th><th>အသုံးပြုသူ</th><th>PACKAGE</th><th>စျေးနှုန်း</th><th>အခြေအနေ</th><th></th></tr></thead><tbody>${items.map((order) => `
-    <tr>
+  return `<div class="table-wrap"><table><thead><tr><th>ORDER</th><th>အသုံးပြုသူ / Telegram</th><th>PACKAGE</th><th>စျေးနှုန်း</th><th>အခြေအနေ</th><th></th></tr></thead><tbody>${items.map((order) => {
+    const user = state.users.find((item) => item.id === String(order.userId));
+    const username = order.username || user?.username;
+    const chatUrl = telegramChatUrl(order.userId, username);
+    return `<tr>
       <td><span class="cell-strong">#${order.id}</span><div class="cell-muted">${escapeHtml(order.time)}</div></td>
-      <td><span class="cell-strong">${escapeHtml(order.user)}</span><div class="cell-muted">ID ${escapeHtml(order.userId)}</div></td>
+      <td><span class="cell-strong">${escapeHtml(order.user)}</span><div class="cell-muted">${escapeHtml(username || "Telegram username မရှိပါ")} · ID ${escapeHtml(order.userId)}</div>${chatUrl ? `<a class="table-action" href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram မှာဆက်သွယ်ရန် ↗</a>` : ""}</td>
       <td>${escapeHtml(order.package)}</td><td class="money">${money(order.price)}</td><td>${statusBadge(order.status)}</td>
       <td><button class="table-action" data-order-detail="${order.id}">ကြည့်ရန်</button></td>
-    </tr>`).join("")}</tbody></table></div>`;
+    </tr>`;
+  }).join("")}</tbody></table></div>`;
 }
 
 function renderOverview() {
-  const pending = state.orders.filter((order) => order.status === "pending").length;
+  const pending = liveOverview?.pendingOrders ?? state.orders.filter((order) => order.status === "pending").length;
   const awaiting = state.orders.filter((order) => order.status === "awaiting_payment").length;
   const approvedOrders = state.orders.filter((order) => order.status === "approved");
-  const revenue = approvedOrders.reduce((sum, order) => sum + order.price, 0);
-  const usersCount = new Set(state.orders.map((order) => order.userId)).size;
-  const totalOrders = state.orders.length;
+  const revenue = liveOverview?.revenue ?? approvedOrders.reduce((sum, order) => sum + order.price, 0);
+  const usersCount = liveOverview?.userCount ?? new Set(state.orders.map((order) => order.userId)).size;
+  const totalOrders = liveOverview?.totalOrders ?? state.orders.length;
   const counts = [
     ["ပြီးစီး", approvedOrders.length, "approved"],
     ["စစ်ဆေးရန်", pending, "pending"],
@@ -183,15 +406,15 @@ function renderOverview() {
     </div>
     <div class="dashboard-grid">
       <section class="panel">
-        <div class="panel-heading"><div><h2>ရောင်းအား အခြေအနေ</h2><p>Demo data · နောက်ဆုံး ၇ ရက်</p></div><button class="button small">ဒီအပတ်⌄</button></div>
-        <div class="chart-area"><div class="chart-summary"><strong>${money(revenue)}</strong><span>↗ Demo</span></div><div class="chart-caption">အတည်ပြုပြီးသော order များ</div>
-          <div class="chart" role="img" aria-label="ဒီအပတ်ရောင်းအား chart">
+        <div class="panel-heading"><div><h2>ရောင်းအား အခြေအနေ</h2><p>${liveMode ? "Bot database · စုစုပေါင်း" : "Demo data · နောက်ဆုံး ၇ ရက်"}</p></div>${liveMode ? "" : '<button class="button small">ဒီအပတ်⌄</button>'}</div>
+        <div class="chart-area"><div class="chart-summary"><strong>${money(revenue)}</strong><span>${liveMode ? "LIVE" : "↗ Demo"}</span></div><div class="chart-caption">အတည်ပြုပြီးသော order များ</div>
+          ${liveMode ? '<div class="table-empty">နေ့စဉ်ရောင်းအား chart အတွက် server data မရှိသေးပါ။</div>' : `<div class="chart" role="img" aria-label="ဒီအပတ်ရောင်းအား chart">
             <svg viewBox="0 0 877 160" preserveAspectRatio="none" aria-hidden="true">
               <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#c6f36b" stop-opacity=".2"/><stop offset="100%" stop-color="#c6f36b" stop-opacity="0"/></linearGradient></defs>
               <line class="chart-gridline" x1="0" y1="30" x2="877" y2="30"/><line class="chart-gridline" x1="0" y1="75" x2="877" y2="75"/><line class="chart-gridline" x1="0" y1="120" x2="877" y2="120"/>
               <polygon class="chart-area-fill" points="${areaPoints}"/><polyline class="chart-line" points="${points}"/><circle class="chart-dot" cx="851" cy="${145 - chartValues[chartValues.length - 1]}" r="5"/>
             </svg>
-          </div><div class="chart-labels"><span>တနင်္လာ</span><span>အင်္ဂါ</span><span>ဗုဒ္ဓဟူး</span><span>ကြာသပတေး</span><span>သောကြာ</span><span>စနေ</span><span>တနင်္ဂနွေ</span></div>
+          </div><div class="chart-labels"><span>တနင်္လာ</span><span>အင်္ဂါ</span><span>ဗုဒ္ဓဟူး</span><span>ကြာသပတေး</span><span>သောကြာ</span><span>စနေ</span><span>တနင်္ဂနွေ</span></div>`}
         </div>
       </section>
       <section class="panel status-panel">
@@ -217,7 +440,7 @@ function renderOrders() {
   return `${pageHeading("အော်ဒါများ", "အော်ဒါစာရင်း၊ ဝယ်ယူသူနှင့် ငွေပေးချေမှု အခြေအနေကို ကြည့်ရှုပါ။", `<button class="button" id="export-orders">↓ CSV ထုတ်ယူရန်</button>`)}
     <section class="panel">
       <div class="toolbar"><div class="toolbar-left"><label class="search-box"><span>⌕</span><input id="order-search" placeholder="Order, ID သို့မဟုတ် နာမည်ရှာရန်" value="${escapeHtml(orderSearch)}"></label><select id="order-filter" aria-label="Order status filter"><option value="all">အခြေအနေအားလုံး</option>${Object.entries(statusNames).map(([key, name]) => `<option value="${key}" ${orderFilter === key ? "selected" : ""}>${name}</option>`).join("")}</select></div><span class="cell-muted">စုစုပေါင်း ${items.length} ခု</span></div>
-      ${recentOrdersTable(items)}<div class="table-footer"><span>နမူနာအော်ဒါ ${state.orders.length} ခု</span><span>Demo data</span></div>
+      ${recentOrdersTable(items)}<div class="table-footer"><span>${liveMode ? "Bot database" : "နမူနာအော်ဒါ"} ${state.orders.length} ခု</span><span>${liveMode ? "Live server" : "Demo data"}</span></div>
     </section>`;
 }
 
@@ -228,12 +451,35 @@ function renderProducts() {
       (!search || `${product.name} ${product.key} ${product.category}`.toLowerCase().includes(search));
   });
   const groups = [...new Set(items.map((product) => product.category))];
-  return `${pageHeading("စျေးနှုန်းများ", "Package စျေးနှုန်းကို လွယ်ကူစွာ ပြင်ဆင်နိုင်ပါသည်။ ပြင်ဆင်ပြီးနောက် bot ထဲသို့ အလိုအလျောက်မပြောင်းပါ။", `<button class="button" id="reset-prices">ပြန်လည်သတ်မှတ်ရန်</button>`)}
+  const exchangeRate = Number(pricingDraftExchangeRate ?? state.pricing.exchangeRate) || 0;
+  return `${pageHeading("စျေးနှုန်းများ", liveMode ? "Package စျေးနှုန်းပြောင်းလဲမှုများသည် bot နှင့်ချက်ချင်း sync ဖြစ်ပါမည်။" : "Package စျေးနှုန်းကို လွယ်ကူစွာ ပြင်ဆင်နိုင်ပါသည်။ ပြင်ဆင်မှုများသည် browser ထဲတွင်သာ သိမ်းမည်။", `<button class="button" id="reset-prices">ပြန်လည်သတ်မှတ်ရန်</button>`)}
+    <section class="panel pricing-panel">
+      <div class="panel-heading"><div><h2>ဒေါ်လာနှုန်းနှင့် အမြတ်တွက်ချက်မှု</h2><p>USD အရင်း × ဒေါ်လာနှုန်း + Package အမြတ် (Ks) = ရောင်းစျေး</p></div></div>
+      <div class="pricing-controls">
+        <div class="field"><label class="form-label" for="exchange-rate">ဒေါ်လာနှုန်း (၁ USD = Ks)</label><input class="input" id="exchange-rate" type="number" min="0.01" max="10000000" step="0.01" value="${exchangeRate || ""}" placeholder="ဥပမာ - 4500" inputmode="decimal"></div>
+        <div class="pricing-help">Package တစ်ခုချင်းစီ၏ USD အရင်းနှင့် အမြတ်ကို ဖြည့်ပြီးနောက် သိမ်းပါ။ ထည့်ထားသော Package များ၏ ရောင်းစျေးကို အလိုအလျောက်တွက်ချက်ပြီး bot ထဲတွင် update လုပ်ပါမည်။</div>
+        <button class="button primary" id="apply-pricing">တွက်ချက်ပြီး စျေးနှုန်းသိမ်းရန်</button>
+      </div>
+    </section>
     <section class="panel">
       <div class="toolbar"><div class="toolbar-left"><label class="search-box"><span>⌕</span><input id="product-search" placeholder="Package ရှာရန်" value="${escapeHtml(productSearch)}"></label><select id="product-category" aria-label="အမျိုးအစားရွေးရန်"><option value="all">အမျိုးအစားအားလုံး</option>${[...new Set(state.products.map((product) => product.category))].map((category) => `<option value="${escapeHtml(category)}" ${productCategory === category ? "selected" : ""}>${escapeHtml(category)}</option>`).join("")}</select></div><span class="cell-muted">${items.length} packages</span></div>
-      ${groups.map((category) => `<div class="product-category">${escapeHtml(category)}</div><div class="table-wrap"><table><thead><tr><th>PACKAGE</th><th>Bonus (B)</th><th>စျေးနှုန်း</th><th>လုပ်ဆောင်ချက်</th></tr></thead><tbody>${items.filter((product) => product.category === category).map((product) => `
-        <tr><td><span class="cell-strong">${escapeHtml(product.name)}</span><div class="cell-muted">Code: ${escapeHtml(product.key)}</div></td><td>${Number(product.bonus).toLocaleString()} B</td><td class="price-cell">${product.price ? money(product.price) : '<span class="cell-muted">စျေးမသတ်မှတ်ရသေး</span>'}</td><td><button class="button small" data-edit-price="${escapeHtml(product.key)}">✎ စျေးပြင်ရန်</button></td></tr>`).join("")}</tbody></table></div>`).join("") || `<div class="table-empty">Package မတွေ့ပါ။</div>`}
-      <div class="table-footer"><span>ဤ browser ထဲမှာသာ သိမ်းဆည်းထားသည်</span><span>${items.length} / ${state.products.length}</span></div>
+      ${groups.map((category) => `<div class="product-category">${escapeHtml(category)}</div><div class="table-wrap"><table><thead><tr><th>PACKAGE</th><th>Bonus</th><th>အရင်း (USD)</th><th>အမြတ် (Ks)</th><th>တွက်ထားသောစျေး</th><th>လက်ရှိစျေး</th><th></th></tr></thead><tbody>${items.filter((product) => product.category === category).map((product) => {
+        const pricing = pricingDraft[product.key] || state.pricing.packages?.[product.key] || {};
+        const costUsd = pricing.costUsd ?? "";
+        const profitKs = pricing.profitKs ?? "";
+        const configured = costUsd !== "" && profitKs !== "";
+        const calculated = configured && exchangeRate
+          ? calculatedPackagePrice(costUsd, exchangeRate, profitKs)
+          : null;
+        return `<tr><td><span class="cell-strong">${escapeHtml(product.name)}</span><div class="cell-muted">Code: ${escapeHtml(product.key)}</div></td>
+          <td>${Number(product.bonus).toLocaleString()} B</td>
+          <td><input class="input pricing-input" id="pricing-cost-${escapeHtml(product.key)}" type="number" min="0" max="1000000" step="0.01" value="${escapeHtml(costUsd)}" placeholder="USD" inputmode="decimal" aria-label="${escapeHtml(product.name)} အရင်း USD"></td>
+          <td><input class="input pricing-input" id="pricing-profit-${escapeHtml(product.key)}" type="number" min="0" max="2000000000" step="1" value="${escapeHtml(profitKs)}" placeholder="Ks" inputmode="numeric" aria-label="${escapeHtml(product.name)} အမြတ် Ks"></td>
+          <td class="price-cell" data-calculated-price="${escapeHtml(product.key)}">${calculated === null ? '<span class="cell-muted">—</span>' : money(calculated)}</td>
+          <td class="price-cell">${product.price ? money(product.price) : '<span class="cell-muted">မသတ်မှတ်ရသေး</span>'}</td>
+          <td><button class="button small" data-edit-price="${escapeHtml(product.key)}">စျေးပြင်</button></td></tr>`;
+      }).join("")}</tbody></table></div>`).join("") || `<div class="table-empty">Package မတွေ့ပါ။</div>`}
+      <div class="table-footer"><span>${liveMode ? "Bot database ထဲတွင် သိမ်းဆည်းထားသည်" : "ဤ browser ထဲမှာသာ သိမ်းဆည်းထားသည်"}</span><span>${items.length} / ${state.products.length}</span></div>
     </section>`;
 }
 
@@ -247,7 +493,7 @@ function renderUsers() {
         <td><div class="user-cell"><span class="user-avatar ${avatarColors[index % avatarColors.length]}">${escapeHtml(user.name.slice(0, 1))}</span><div><span class="cell-strong">${escapeHtml(user.name)}</span><div class="cell-muted">${escapeHtml(user.username)}</div></div></div></td>
         <td>${escapeHtml(user.id)}</td><td>${escapeHtml(user.joined)}</td><td>${user.orders}</td><td class="money">${money(user.spent)}</td><td>${escapeHtml(user.lastSeen)}</td><td><button class="table-action" data-user-detail="${escapeHtml(user.id)}">ကြည့်ရန်</button></td>
       </tr>`).join("") || `<tr><td colspan="7" class="table-empty">အသုံးပြုသူ မတွေ့ပါ။</td></tr>`}</tbody></table></div>
-      <div class="table-footer"><span>Demo data</span><span>စုစုပေါင်း ${users.length} ဦး</span></div>
+      <div class="table-footer"><span>${liveMode ? "Bot database" : "Demo data"}</span><span>စုစုပေါင်း ${users.length} ဦး</span></div>
     </section>`;
 }
 
@@ -258,27 +504,122 @@ function renderBroadcast() {
         <div class="panel-heading"><div><h2>ကြေညာချက်အသစ်</h2><p>မပို့မီ စာသားကို သေချာစစ်ဆေးပါ</p></div></div>
         <div class="form-panel">
           <div class="field"><label class="form-label" for="broadcast-title">ခေါင်းစဉ် <span class="cell-muted">(optional)</span></label><input class="input" id="broadcast-title" placeholder="ဥပမာ - အထူးပရိုမိုးရှင်း"></div>
-          <div class="field"><label class="form-label" for="broadcast-body">စာသား</label><textarea id="broadcast-body" placeholder="အသုံးပြုသူအားလုံးထံ ပို့လိုသော ကြေညာချက်ကို ရေးပါ..." style="width:100%; min-height:160px; padding:11px; border:1px solid var(--border); border-radius:8px; background:#12151d; color:var(--text); font-size:11px; line-height:1.8; resize:vertical"></textarea><p class="form-hint">Telegram Bot API ချိတ်ဆက်ထားခြင်း မရှိသေးပါ။ ယခု ပို့ရန်ခလုတ်သည် demo အဖြစ်သာ အတည်ပြုမည်ဖြစ်ပြီး အသုံးပြုသူထံ တကယ်မရောက်ပါ။</p></div>
-          <div class="recipient-card"><span class="recipient-icon">♙</span><div><strong>အသုံးပြုသူအားလုံး</strong><small>${state.users.length} ဦး · နမူနာစာရင်း</small></div></div>
+          <div class="field"><label class="form-label" for="broadcast-body">စာသား</label><textarea id="broadcast-body" placeholder="အသုံးပြုသူအားလုံးထံ ပို့လိုသော ကြေညာချက်ကို ရေးပါ..." style="width:100%; min-height:160px; padding:11px; border:1px solid var(--border); border-radius:8px; background:#12151d; color:var(--text); font-size:11px; line-height:1.8; resize:vertical"></textarea><p class="form-hint">စာသားမပါဘဲ ပုံတစ်ပုံတည်းလည်း ပို့နိုင်ပါသည်။ ${liveMode ? "ပို့ရန် အတည်ပြုပြီးပါက bot မှ Telegram အသုံးပြုသူများထံ ပို့ပါမည်။" : "Demo mode ဖြစ်သောကြောင့် Telegram သို့ အမှန်တကယ်မပို့ပါ။"}</p></div>
+          <div class="field"><label class="form-label">ပုံ (optional · JPG/PNG · 10 MB အထိ)</label><div class="image-upload-actions"><input id="broadcast-image" type="file" accept="image/jpeg,image/png" hidden><button class="button" id="choose-broadcast-image" type="button">ပုံရွေးရန်</button><span class="image-file-name" id="broadcast-image-name">ပုံမရွေးရသေးပါ</span><button class="text-button" id="remove-broadcast-image" type="button" hidden>ဖယ်ရှားရန်</button></div></div>
+          <div class="recipient-card"><span class="recipient-icon">♙</span><div><strong>အသုံးပြုသူအားလုံး</strong><small>${state.users.length} ဦး · ${liveMode ? "Bot မှမှတ်တမ်းတင်ထားသူများ" : "နမူနာစာရင်း"}</small></div></div>
           <button class="button primary" id="preview-broadcast">Preview ကြည့်ရန် →</button>
         </div>
       </section>
       <aside class="panel">
         <div class="panel-heading"><div><h2>စာသား Preview</h2><p>Telegram message ပုံစံ</p></div></div>
-        <div class="form-panel"><div class="preview-label">MESSAGE PREVIEW</div><div class="preview-message" id="broadcast-preview">ကြေညာချက်စာသားကို ဒီနေရာတွင် မြင်ရပါမည်။</div><button class="button primary" id="send-broadcast" style="width:100%; margin-top:15px" disabled>အားလုံးထံ ပို့ရန်</button></div>
+        <div class="form-panel"><div class="preview-label">MESSAGE PREVIEW</div><div class="preview-message" id="broadcast-preview">ကြေညာချက်စာသားကို ဒီနေရာတွင် မြင်ရပါမည်။</div><div class="broadcast-image-preview" id="broadcast-image-preview" hidden><img id="broadcast-preview-img" alt="ကြေညာချက်တွင် ပို့မည့်ပုံ"></div><button class="button primary" id="send-broadcast" style="width:100%; margin-top:15px" disabled>အားလုံးထံ ပို့ရန်</button></div>
       </aside>
     </div>
-    <div class="warning-note section-spacer">သတိပြုရန် — ဤ static website တွင် Telegram token မထည့်ပါနှင့်။ တကယ့် broadcast လုပ်ဆောင်ရန် token ကို လုံခြုံစွာသိမ်းဆည်းသော backend/API လိုအပ်ပါသည်။</div>`;
+    ${liveMode ? "" : '<div class="warning-note section-spacer">သတိပြုရန် — ဤ static website တွင် Telegram token မထည့်ပါနှင့်။ ယခု demo တွင် broadcast မပို့ပါ။</div>'}`;
 }
 
 function renderMessages() {
   return `${pageHeading("Step စာသားများ", "Bot conversation အဆင့် бүрийн хэрэглэгчထံပြသမည့်စာသားကို ပြင်ဆင်ပါ။")}
     <section class="panel">
-      <div class="panel-heading"><div><h2>ဝယ်ယူမှုလုပ်ငန်းစဉ်</h2><p>Demo စာသားများကို browser ထဲတွင်သိမ်းဆည်းသည်။ Live bot သို့ အလိုအလျောက်မသက်ရောက်ပါ။</p></div><span class="demo-pill"><span></span> DEMO</span></div>
+      <div class="panel-heading"><div><h2>ဝယ်ယူမှုလုပ်ငန်းစဉ်</h2><p>${liveMode ? "ဤစာသားများကို bot က အသုံးပြုပါမည်။" : "Demo စာသားများကို browser ထဲတွင်သာ သိမ်းဆည်းသည်။"}</p></div><span class="demo-pill"><span></span> ${liveMode ? "LIVE" : "DEMO"}</span></div>
       ${state.messages.map((message, index) => `<div class="step-card"><div class="step-number">${String(index + 1).padStart(2, "0")}</div><div class="step-copy"><strong>${escapeHtml(message.title)}</strong><p>${escapeHtml(message.text)}</p></div><div class="inline-actions"><button class="button small" data-edit-message="${index}">✎ ပြင်ရန်</button></div></div>`).join("")}
-      <div class="table-footer"><span>စာသား ${state.messages.length} ခု</span><span>နောက်ဆုံးသိမ်းဆည်းမှုသည် local browser storage ဖြစ်သည်</span></div>
+      <div class="table-footer"><span>စာသား ${state.messages.length} ခု</span><span>${liveMode ? "Server database ထဲတွင်သိမ်းဆည်းထားသည်" : "Local browser storage"}</span></div>
     </section>
-    <div class="warning-note section-spacer">Live bot message များကို ပြောင်းလဲရန် backend integration လိုအပ်ပါသည်။ ဒီနေရာက demo setting များသည် bot ရဲ့ လက်ရှိလုပ်ဆောင်ချက်ကို မပြောင်းလဲပါ။</div>`;
+    ${liveMode ? "" : '<div class="warning-note section-spacer">Demo setting များသည် bot ရဲ့ လက်ရှိလုပ်ဆောင်ချက်ကို မပြောင်းလဲပါ။</div>'}`;
+}
+
+function updatePricingPreview() {
+  const rate = Number(document.getElementById("exchange-rate")?.value);
+  for (const product of state.products) {
+    const cost = document.getElementById(`pricing-cost-${product.key}`)?.value.trim();
+    const profit = document.getElementById(`pricing-profit-${product.key}`)?.value.trim();
+    const cell = document.querySelector(`[data-calculated-price="${product.key}"]`);
+    if (!cell) continue;
+    if (!cost || !profit || !Number.isFinite(rate) || rate <= 0) {
+      cell.innerHTML = '<span class="cell-muted">—</span>';
+      continue;
+    }
+    const calculated = calculatedPackagePrice(cost, document.getElementById("exchange-rate").value, profit);
+    cell.textContent = calculated === null ? "စျေးနှုန်းမမှန်ပါ" : money(calculated);
+  }
+}
+
+async function savePricing() {
+  const rateInput = document.getElementById("exchange-rate");
+  const rateText = rateInput.value.trim();
+  const rate = Number(rateText);
+  if (!rateText || !/^\d+(?:\.\d{1,2})?$/.test(rateText) ||
+      !Number.isFinite(rate) || rate <= 0 || rate > 10_000_000) {
+    toast("ဒေါ်လာနှုန်းကို 0 ထက်ကြီးသော မှန်ကန်သည့်တန်ဖိုးဖြည့်ပါ။");
+    rateInput.focus();
+    return;
+  }
+
+  const packages = [];
+  const configs = {};
+  const prices = {};
+  for (const product of state.products) {
+    const costInput = document.getElementById(`pricing-cost-${product.key}`);
+    const profitInput = document.getElementById(`pricing-profit-${product.key}`);
+    const existing = pricingDraft[product.key] || state.pricing.packages?.[product.key];
+    const costText = costInput
+      ? costInput.value.trim()
+      : existing?.costUsd === undefined ? "" : String(existing.costUsd);
+    const profitText = profitInput
+      ? profitInput.value.trim()
+      : existing?.profitKs === undefined ? "" : String(existing.profitKs);
+    if (!costText && !profitText) {
+      packages.push({ key: product.key, costUsd: null, profitKs: null });
+      continue;
+    }
+    const cost = Number(costText);
+    const profit = Number(profitText);
+    if (!costText || !/^\d+(?:\.\d{1,2})?$/.test(costText) ||
+        !profitText || !Number.isFinite(cost) || cost < 0 || cost > 1_000_000 ||
+        !Number.isSafeInteger(profit) || profit < 0 || profit > 2_000_000_000) {
+      toast(`${product.name}: USD အရင်းနှင့် အမြတ်ကို မှန်ကန်စွာဖြည့်ပါ။`);
+      (costInput || profitInput)?.focus();
+      return;
+    }
+    const price = calculatedPackagePrice(costText, rateText, profit);
+    if (price === null) {
+      toast(`${product.name}: တွက်ချက်ရောင်းစျေးသည် ခွင့်ပြုထားသည့်အများဆုံးထက်ကျော်နေပါသည်။`);
+      return;
+    }
+    packages.push({ key: product.key, costUsd: String(costText), profitKs: profit });
+    configs[product.key] = { costUsd: cost, profitKs: profit };
+    prices[product.key] = price;
+  }
+
+  const button = document.getElementById("apply-pricing");
+  button.disabled = true;
+  try {
+    if (liveMode) {
+      const result = await bridgeRequest("/bridge/pricing", {
+        method: "PUT",
+        body: JSON.stringify({ exchangeRate: rateText, packages })
+      });
+      state.pricing = { exchangeRate: result.exchangeRate, packages: result.packages };
+      state.products = state.products.map((product) => ({
+        ...product,
+        price: result.prices[product.key] ?? product.price
+      }));
+    } else {
+      state.pricing = { exchangeRate: rate, packages: configs };
+      state.products = state.products.map((product) => ({
+        ...product,
+        price: prices[product.key] ?? product.price
+      }));
+      saveState();
+    }
+    pricingDraft = {};
+    pricingDraftExchangeRate = null;
+    renderPage();
+    toast("ဒေါ်လာနှုန်းအလိုက် ရောင်းစျေးများကို သိမ်းဆည်းပြီးပါပြီ။");
+  } catch (error) {
+    toast(`စျေးနှုန်း သိမ်းမရပါ: ${error.message}`);
+    button.disabled = false;
+  }
 }
 
 function renderPage() {
@@ -304,8 +645,8 @@ function editPrice(key) {
   if (!product) return;
   const body = `<div class="field"><label class="form-label" for="price-edit-name">Package</label><input class="input" id="price-edit-name" value="${escapeHtml(product.name)}" readonly></div>
     <div class="field"><label class="form-label" for="price-edit-value">စျေးနှုန်း (Ks)</label><input class="input" id="price-edit-value" type="number" min="0" step="1" value="${Number(product.price)}" inputmode="numeric" required><p class="form-hint">0 ထည့်ပါက စျေးမသတ်မှတ်ရသေးဟု ပြသပါမည်။</p></div>`;
-  showModal("စျေးနှုန်းပြင်ဆင်ရန်", "ပြောင်းလဲမှုသည် ဤ browser ထဲတွင်သာ သိမ်းမည်။", body, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="save-price">သိမ်းဆည်းရန်</button>`);
-  document.getElementById("save-price").addEventListener("click", () => {
+  showModal("စျေးနှုန်းပြင်ဆင်ရန်", liveMode ? "ပြောင်းလဲမှုသည် bot database သို့ သိမ်းပါမည်။" : "ပြောင်းလဲမှုသည် ဤ browser ထဲတွင်သာ သိမ်းမည်။", body, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="save-price">သိမ်းဆည်းရန်</button>`);
+  document.getElementById("save-price").addEventListener("click", async () => {
     const input = document.getElementById("price-edit-value");
     const price = Number(input.value);
     if (!input.value.trim() || !Number.isSafeInteger(price) || price < 0) {
@@ -314,8 +655,20 @@ function editPrice(key) {
       input.addEventListener("input", () => input.setCustomValidity(""), { once: true });
       return;
     }
-    product.price = price;
-    saveState();
+    try {
+      if (liveMode) {
+        Object.assign(product, await bridgeRequest(`/bridge/packages/${encodeURIComponent(key)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ price })
+        }));
+      } else {
+        product.price = price;
+        saveState();
+      }
+    } catch (error) {
+      toast(`စျေးနှုန်း သိမ်းမရပါ: ${error.message}`);
+      return;
+    }
     document.getElementById("modal-root").innerHTML = "";
     renderPage();
     toast(`${product.name} စျေးနှုန်းကို ${money(price)} အဖြစ် သိမ်းဆည်းပြီးပါပြီ။`);
@@ -328,15 +681,27 @@ function editMessage(index) {
   const body = `<div class="field"><label class="form-label" for="message-title-edit">Step အမည်</label><input class="input" id="message-title-edit" value="${escapeHtml(message.title)}"></div>
     <div class="field"><label class="form-label" for="message-text-edit">အသုံးပြုသူမြင်ရမည့်စာသား</label><textarea id="message-text-edit">${escapeHtml(message.text)}</textarea></div>`;
   showModal("Step စာသားပြင်ရန်", `အဆင့် ${index + 1} · ${escapeHtml(message.title)}`, body, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="save-message">သိမ်းဆည်းရန်</button>`, true);
-  document.getElementById("save-message").addEventListener("click", () => {
+  document.getElementById("save-message").addEventListener("click", async () => {
     const title = document.getElementById("message-title-edit").value.trim();
     const text = document.getElementById("message-text-edit").value.trim();
     if (!title || !text) {
       toast("Step အမည်နှင့် စာသားကို ဖြည့်ပေးပါ။");
       return;
     }
-    state.messages[index] = { title, text };
-    saveState();
+    try {
+      if (liveMode) {
+        state.messages[index] = await bridgeRequest(`/bridge/steps/${encodeURIComponent(message.key)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ text })
+        });
+      } else {
+        state.messages[index] = { ...message, title, text };
+        saveState();
+      }
+    } catch (error) {
+      toast(`Step စာသား သိမ်းမရပါ: ${error.message}`);
+      return;
+    }
     document.getElementById("modal-root").innerHTML = "";
     renderPage();
     toast("Step စာသားကို သိမ်းဆည်းပြီးပါပြီ။");
@@ -346,33 +711,56 @@ function editMessage(index) {
 function showOrderDetail(id) {
   const order = state.orders.find((item) => item.id === Number(id));
   if (!order) return;
+  const customer = state.users.find((user) => user.id === String(order.userId));
+  const username = order.username || customer?.username;
+  const chatUrl = telegramChatUrl(order.userId, username);
   const body = `<div class="detail-grid">
     <div class="detail-item"><span>ORDER ID</span><strong>#${order.id}</strong></div>
     <div class="detail-item"><span>အခြေအနေ</span>${statusBadge(order.status)}</div>
     <div class="detail-item"><span>ဝယ်ယူသူ</span><strong>${escapeHtml(order.user)}</strong></div>
     <div class="detail-item"><span>TELEGRAM ID</span><strong>${escapeHtml(order.userId)}</strong></div>
+    <div class="detail-item"><span>TELEGRAM USERNAME</span><strong>${escapeHtml(username || "မရှိပါ")}</strong></div>
+    ${chatUrl ? `<div class="detail-item"><span>ဆက်သွယ်ရန်</span><strong><a href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram chat ဖွင့်ရန် ↗</a></strong></div>` : ""}
     <div class="detail-item"><span>PACKAGE</span><strong>${escapeHtml(order.package)}</strong></div>
     <div class="detail-item"><span>စျေးနှုန်း</span><strong>${money(order.price)}</strong></div>
     <div class="detail-item"><span>PUBG GAME ID</span><strong>${escapeHtml(order.gameId)}</strong></div>
     <div class="detail-item"><span>SERVER</span><strong>${escapeHtml(order.server)}</strong></div>
     <div class="detail-item"><span>အော်ဒါတင်ချိန်</span><strong>${escapeHtml(order.time)}</strong></div>
   </div>`;
-  const footer = order.status === "pending" ? `<button class="button danger" id="reject-order">ပယ်ချရန်</button><button class="button primary" id="approve-order">✓ အတည်ပြုရန်</button>` : `<button class="button" data-close-modal>ပိတ်ရန်</button>`;
+  const contactButton = chatUrl ? `<a class="button" href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram မှာဆက်သွယ်ရန် ↗</a>` : "";
+  const footer = order.status === "pending"
+    ? `${contactButton}<button class="button danger" id="reject-order">ပယ်ချရန်</button><button class="button primary" id="approve-order">✓ အတည်ပြုရန်</button>`
+    : `${contactButton}<button class="button" data-close-modal>ပိတ်ရန်</button>`;
   showModal(`အော်ဒါ #${order.id}`, "အော်ဒါအသေးစိတ်", body, footer, true);
   document.getElementById("approve-order")?.addEventListener("click", () => updateOrderStatus(order, "approved"));
   document.getElementById("reject-order")?.addEventListener("click", () => updateOrderStatus(order, "rejected"));
 }
 
-function updateOrderStatus(order, status) {
-  order.status = status;
+async function updateOrderStatus(order, status) {
+  try {
+    if (liveMode) {
+      Object.assign(order, await bridgeRequest(`/bridge/orders/${order.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status })
+      }));
+    } else {
+      order.status = status;
+    }
+  } catch (error) {
+    toast(`Order status မပြောင်းနိုင်ပါ: ${error.message}`);
+    return;
+  }
   document.getElementById("modal-root").innerHTML = "";
   renderPage();
-  toast(`Order #${order.id} ကို ${statusNames[status]} အဖြစ်ပြောင်းပြီးပါပြီ။ Demo အဖြစ်သာ သိမ်းဆည်းထားသည်။`);
+  toast(liveMode
+    ? `Order #${order.id} ကို ${statusNames[order.status] || order.status} အဖြစ်ပြောင်းပြီးပါပြီ။`
+    : `Order #${order.id} ကို ${statusNames[status]} အဖြစ် demo သိမ်းဆည်းပြီးပါပြီ။`);
 }
 
 function showUserDetail(id) {
   const user = state.users.find((item) => item.id === id);
   if (!user) return;
+  const chatUrl = telegramChatUrl(user.id, user.username);
   const orders = state.orders.filter((order) => order.userId === user.id).sort((a, b) => b.id - a.id);
   const orderSummary = orders.length ? orders.map((order) => `<div class="step-card" style="grid-template-columns:1fr auto; padding:12px 0"><div class="step-copy"><strong>Order #${order.id} · ${escapeHtml(order.package)}</strong><p>${escapeHtml(order.time)} · ${money(order.price)}</p></div>${statusBadge(order.status)}</div>`).join("") : `<p class="cell-muted">Order မရှိပါ။</p>`;
   const body = `<div class="detail-grid">
@@ -383,7 +771,8 @@ function showUserDetail(id) {
     <div class="detail-item"><span>အော်ဒါအရေအတွက်</span><strong>${user.orders}</strong></div>
     <div class="detail-item"><span>စုစုပေါင်းသုံးစွဲငွေ</span><strong>${money(user.spent)}</strong></div>
   </div><div style="margin-top:17px"><div class="preview-label">အော်ဒါမှတ်တမ်း</div>${orderSummary}</div>`;
-  showModal("အသုံးပြုသူ အချက်အလက်", `${escapeHtml(user.name)} · Demo data`, body, `<button class="button" data-close-modal>ပိတ်ရန်</button>`, true);
+  const contactButton = chatUrl ? `<a class="button" href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram မှာဆက်သွယ်ရန် ↗</a>` : "";
+  showModal("အသုံးပြုသူ အချက်အလက်", `${escapeHtml(user.name)} · ${liveMode ? "Bot database" : "Demo data"}`, body, `${contactButton}<button class="button" data-close-modal>ပိတ်ရန်</button>`, true);
 }
 
 function exportOrders() {
@@ -394,7 +783,7 @@ function exportOrders() {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "uc-hub-demo-orders.csv";
+  anchor.download = liveMode ? "uc-hub-orders.csv" : "uc-hub-demo-orders.csv";
   anchor.click();
   URL.revokeObjectURL(url);
   toast("Demo order စာရင်း CSV ထုတ်ယူပြီးပါပြီ။");
@@ -405,8 +794,42 @@ function previewBroadcast() {
   const text = document.getElementById("broadcast-body").value.trim();
   const preview = document.getElementById("broadcast-preview");
   const send = document.getElementById("send-broadcast");
-  preview.textContent = text ? `${title ? `📢 ${title}\n\n` : ""}${text}` : "ကြေညာချက်စာသားကို ဒီနေရာတွင် မြင်ရပါမည်။";
-  send.disabled = !text;
+  const imagePreview = document.getElementById("broadcast-image-preview");
+  const image = document.getElementById("broadcast-preview-img");
+  const message = `${title ? `📢 ${title}${text ? "\n\n" : ""}` : ""}${text}`;
+  preview.textContent = message || (broadcastImageFile ? "" : "ကြေညာချက်စာသားကို ဒီနေရာတွင် မြင်ရပါမည်။");
+  imagePreview.hidden = !broadcastImageFile;
+  if (broadcastImageFile) image.src = broadcastPreviewUrl;
+  send.disabled = !message && !broadcastImageFile;
+}
+
+function clearBroadcastImage() {
+  if (broadcastPreviewUrl) URL.revokeObjectURL(broadcastPreviewUrl);
+  broadcastPreviewUrl = "";
+  broadcastImageFile = null;
+  const input = document.getElementById("broadcast-image");
+  if (input) input.value = "";
+  const name = document.getElementById("broadcast-image-name");
+  if (name) name.textContent = "ပုံမရွေးရသေးပါ";
+  const remove = document.getElementById("remove-broadcast-image");
+  if (remove) remove.hidden = true;
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const separator = dataUrl.indexOf(",");
+      if (separator < 0) {
+        reject(new Error("ပုံဖိုင်ကို ဖတ်မရပါ"));
+        return;
+      }
+      resolve(dataUrl.slice(separator + 1));
+    };
+    reader.onerror = () => reject(reader.error || new Error("ပုံဖိုင်ကို ဖတ်မရပါ"));
+    reader.readAsDataURL(file);
+  });
 }
 
 function bindPageEvents() {
@@ -442,25 +865,106 @@ function bindPageEvents() {
     input.setSelectionRange(position, position);
   });
   document.getElementById("product-category")?.addEventListener("change", (event) => { productCategory = event.target.value; renderPage(); });
+  document.getElementById("exchange-rate")?.addEventListener("input", (event) => {
+    pricingDraftExchangeRate = event.currentTarget.value;
+    updatePricingPreview();
+  });
+  document.querySelectorAll(".pricing-input").forEach((input) => input.addEventListener("input", (event) => {
+    const field = event.currentTarget.id.startsWith("pricing-cost-") ? "costUsd" : "profitKs";
+    const key = event.currentTarget.id.replace(/^pricing-(?:cost|profit)-/, "");
+    pricingDraft[key] = {
+      costUsd: document.getElementById(`pricing-cost-${key}`).value,
+      profitKs: document.getElementById(`pricing-profit-${key}`).value,
+      [field]: event.currentTarget.value
+    };
+    updatePricingPreview();
+  }));
+  document.getElementById("apply-pricing")?.addEventListener("click", savePricing);
   document.getElementById("export-orders")?.addEventListener("click", exportOrders);
   document.getElementById("reset-prices")?.addEventListener("click", () => {
-    showModal("စျေးနှုန်း ပြန်သတ်မှတ်ရန်", "နမူနာ package စျေးနှုန်းများအတိုင်း ပြန်လည်ထားရှိမည်။", `<p class="modal-text">ဤ browser ထဲတွင် ပြင်ဆင်ထားသော package စျေးနှုန်းများအားလုံးကို မူလ demo စျေးနှုန်းအတိုင်း ပြန်ထားမည်။</p>`, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="confirm-reset">ပြန်သတ်မှတ်ရန်</button>`);
-    document.getElementById("confirm-reset").addEventListener("click", () => {
-      state.products = structuredClone(initialState.products);
-      saveState();
+    showModal("စျေးနှုန်း ပြန်သတ်မှတ်ရန်", liveMode ? "Bot မူလ package စျေးနှုန်းများသို့ ပြန်ထားမည်။" : "နမူနာ package စျေးနှုန်းများအတိုင်း ပြန်လည်ထားရှိမည်။", `<p class="modal-text">${liveMode ? "ပြင်ထားသောစျေးနှုန်းများကို ဖယ်ရှားပြီး bot ရှိမူလစျေးနှုန်းများ အသုံးပြုမည်။" : "Browser ထဲတွင်ပြင်ထားသော စျေးနှုန်းများကို မူလ demo အတိုင်း ပြန်ထားမည်။"}</p>`, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="confirm-reset">ပြန်သတ်မှတ်ရန်</button>`);
+    document.getElementById("confirm-reset").addEventListener("click", async () => {
+      try {
+        if (liveMode) {
+          await bridgeRequest("/bridge/packages/reset", { method: "POST" });
+          state.products = await bridgeRequest("/bridge/packages");
+          state.pricing = structuredClone(initialState.pricing);
+        } else {
+          state.products = structuredClone(initialState.products);
+          state.pricing = structuredClone(initialState.pricing);
+          saveState();
+        }
+        pricingDraft = {};
+        pricingDraftExchangeRate = null;
+      } catch (error) {
+        toast(`စျေးနှုန်း reset မလုပ်နိုင်ပါ: ${error.message}`);
+        return;
+      }
       document.getElementById("modal-root").innerHTML = "";
       renderPage();
-      toast("Demo စျေးနှုန်းများကို မူလအတိုင်း ပြန်ထားပါပြီ။");
+      toast(liveMode ? "Bot မူလစျေးနှုန်းများ ပြန်သုံးနေပါပြီ။" : "Demo စျေးနှုန်းများကို မူလအတိုင်း ပြန်ထားပါပြီ။");
     });
   });
   document.getElementById("preview-broadcast")?.addEventListener("click", previewBroadcast);
   document.getElementById("broadcast-title")?.addEventListener("input", previewBroadcast);
   document.getElementById("broadcast-body")?.addEventListener("input", previewBroadcast);
+  document.getElementById("choose-broadcast-image")?.addEventListener("click", () => {
+    document.getElementById("broadcast-image").click();
+  });
+  document.getElementById("broadcast-image")?.addEventListener("change", (event) => {
+    const [file] = event.target.files;
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      toast("10 MB အောက်ရှိသော JPG သို့မဟုတ် PNG ပုံကိုသာ ရွေးပါ။");
+      event.target.value = "";
+      return;
+    }
+    clearBroadcastImage();
+    broadcastImageFile = file;
+    broadcastPreviewUrl = URL.createObjectURL(file);
+    document.getElementById("broadcast-image-name").textContent = file.name;
+    document.getElementById("remove-broadcast-image").hidden = false;
+    previewBroadcast();
+  });
+  document.getElementById("remove-broadcast-image")?.addEventListener("click", () => {
+    clearBroadcastImage();
+    previewBroadcast();
+  });
+  if (activePage === "broadcast") {
+    if (broadcastImageFile) {
+      document.getElementById("broadcast-image-name").textContent = broadcastImageFile.name;
+      document.getElementById("remove-broadcast-image").hidden = false;
+    }
+    previewBroadcast();
+  }
   document.getElementById("send-broadcast")?.addEventListener("click", () => {
     const text = document.getElementById("broadcast-body").value.trim();
-    if (!text) return;
-    showModal("ကြေညာချက် ပို့ရန်", `${state.users.length} ဦးထံ ပို့မည့် demo action`, `<div class="confirm-icon">◉</div><p class="modal-text">ဒီ website မှ Telegram အသုံးပြုသူထံ တကယ့် message ပို့နိုင်ခြင်း မရှိပါ။ Backend/API မချိတ်ဆက်ထားသဖြင့် ပို့ဆောင်မှု မလုပ်ဆောင်နိုင်ပါ။ Demo စမ်းသပ်မှုအဖြစ်သာ မှတ်သားမလား?</p>`, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="confirm-broadcast">Demo အဖြစ်အတည်ပြုရန်</button>`);
-    document.getElementById("confirm-broadcast").addEventListener("click", () => {
+    const title = document.getElementById("broadcast-title").value.trim();
+    const announcement = `${title ? `📢 ${title}${text ? "\n\n" : ""}` : ""}${text}`;
+    if (!announcement && !broadcastImageFile) return;
+    showModal("ကြေညာချက် ပို့ရန်", `${state.users.length} ဦးထံ ${liveMode ? "တကယ်" : "demo အဖြစ်"}${broadcastImageFile ? " · ပုံပါ" : ""} ပို့မည်`, `<div class="confirm-icon">◉</div><p class="modal-text">${liveMode ? "အတည်ပြုပါက Telegram bot မှ မှတ်တမ်းရှိအသုံးပြုသူများထံ စာသားနှင့်ရွေးထားသောပုံကို ပို့ဆောင်ပါမည်။" : "Demo mode ဖြစ်သောကြောင့် Telegram အသုံးပြုသူထံ message မရောက်ပါ။"}</p>`, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="confirm-broadcast">${liveMode ? "ကြေညာချက်ပို့ရန်" : "Demo အဖြစ်အတည်ပြုရန်"}</button>`);
+    document.getElementById("confirm-broadcast").addEventListener("click", async () => {
+      if (liveMode) {
+        const confirmButton = document.getElementById("confirm-broadcast");
+        confirmButton.disabled = true;
+        try {
+          const imageData = broadcastImageFile
+            ? await readFileAsBase64(broadcastImageFile)
+            : null;
+          const result = await bridgeRequest("/bridge/broadcast", {
+            method: "POST",
+            body: JSON.stringify({ text: announcement, imageData })
+          });
+          document.getElementById("modal-root").innerHTML = "";
+          toast(`ပို့ပြီး ${result.sent} ဦး · မအောင်မြင် ${result.failed} ဦး · စုစုပေါင်း ${result.recipients} ဦး`);
+          clearBroadcastImage();
+          previewBroadcast();
+        } catch (error) {
+          toast(`ကြေညာချက် ပို့မရပါ: ${error.message}`);
+          confirmButton.disabled = false;
+        }
+        return;
+      }
       document.getElementById("modal-root").innerHTML = "";
       toast("Demo သာအတည်ပြုခဲ့သည်။ Telegram အသုံးပြုသူများထံ မပို့ခဲ့ပါ။");
     });
@@ -472,10 +976,29 @@ function navigate(page) {
   activePage = page;
   document.getElementById("sidebar").classList.remove("open");
   renderPage();
+  updateModeBanner();
+  showBridgeLogin();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 document.querySelectorAll(".nav-link").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.page)));
 document.getElementById("menu-toggle").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
 document.getElementById("today-label").textContent = new Intl.DateTimeFormat("my-MM", { dateStyle: "medium" }).format(new Date());
+document.getElementById("change-password").addEventListener("click", showChangePassword);
+document.getElementById("server-logout").addEventListener("click", async () => {
+  try {
+    if (sessionToken) await bridgeRequest("/bridge/auth/logout", { method: "POST" });
+  } catch (error) {
+    toast(`Logout: ${error.message}`);
+  } finally {
+    sessionToken = null;
+    liveMode = false;
+    liveOverview = null;
+    updateModeBanner();
+    renderPage();
+    showBridgeLogin();
+  }
+});
 renderPage();
+updateModeBanner();
+showBridgeLogin();
