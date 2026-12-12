@@ -28,9 +28,9 @@
 
         <div class="sidebar-bottom">
           <div class="bot-card">
-            <span class="bot-status-dot"></span>
-            <div><strong>Bot အခြေအနေ</strong><small>Demo · ချိတ်ဆက်မထားပါ</small></div>
-            <span class="offline-tag">OFFLINE</span>
+            <span class="bot-status-dot" id="server-status-dot"></span>
+            <div><strong>Bot အခြေအနေ</strong><small id="server-status-text">Demo · ချိတ်ဆက်မထားပါ</small></div>
+            <span class="offline-tag" id="server-status-label">OFFLINE</span>
           </div>
           <div class="admin-profile">
             <div class="avatar avatar-admin">A</div>
@@ -45,14 +45,16 @@
           <button class="mobile-menu icon-button" id="menu-toggle" aria-label="မီနူးဖွင့်ရန်">☰</button>
           <div class="breadcrumb"><span>UC HUB</span><span class="crumb-slash">/</span><strong id="current-page-label">ခြုံငုံသုံးသပ်ချက်</strong></div>
           <div class="topbar-actions">
-            <span class="demo-pill"><span></span> DEMO MODE</span>
+            <span class="demo-pill" id="mode-pill"><span></span> DEMO MODE</span>
+            <button class="button small" id="change-password" hidden>Password ပြောင်းရန်</button>
+            <button class="button small" id="server-logout" hidden>Logout</button>
             <button class="icon-button notification-button" aria-label="အသိပေးချက်များ">♧<i></i></button>
             <div class="avatar avatar-admin top-avatar">A</div>
           </div>
         </header>
 
         <div class="content">
-          <div class="demo-notice"><span>ⓘ</span><p><strong>Demo dashboard</strong> — ဤစာမျက်နှာရှိ ပြောင်းလဲမှုများသည် ဤ browser ထဲတွင်သာ သိမ်းဆည်းပါသည်။ Bot နှင့် အမှန်တကယ်ချိတ်ဆက်ထားခြင်း မရှိပါ။</p></div>
+          <div class="demo-notice" id="mode-notice"><span>ⓘ</span><p><strong>Demo dashboard</strong> — ဤစာမျက်နှာရှိ ပြောင်းလဲမှုများသည် ဤ browser ထဲတွင်သာ သိမ်းဆည်းပါသည်။ Bot နှင့် အမှန်တကယ်ချိတ်ဆက်ထားခြင်း မရှိပါ။</p></div>
           <section id="page-content" aria-live="polite"></section>
           <footer class="footer">UC HUB <span>·</span> Admin console <span>·</span> <span id="today-label"></span></footer>
         </div>
@@ -61,6 +63,7 @@
 
     <div id="modal-root"></div>
     <div class="toast-region" id="toast-region" aria-live="polite"></div>
+    <script src="server-config.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
