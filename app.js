@@ -265,9 +265,33 @@ async function bridgeRequest(path, options = {}) {
         showBridgeLogin();
       }
     }
-    throw new Error(payload.detail || `Server request failed (${response.status})`);
+    const error = new Error(payload.detail || `Server request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   return payload;
+}
+
+async function refreshGamersPayStatus() {
+  try {
+    gamerspayState = await bridgeRequest("/bridge/gamerspay/status");
+  } catch (error) {
+    if (error.status === 401) throw error;
+    const message = error.status === 404
+      ? "GamersPay service မရရှိသေးပါ။ စီမံသူထံ ဆက်သွယ်ပါ။"
+      : `GamersPay ချိတ်ဆက်မရပါ: ${error.message}`;
+    gamerspayState = {
+      configured: false,
+      autoFulfill: false,
+      balance: null,
+      currency: "USD",
+      balanceError: message,
+      productsError: message,
+      pendingCount: 0,
+      rules: {}
+    };
+  }
+  return gamerspayState;
 }
 
 async function loadLiveData() {
@@ -278,7 +302,7 @@ async function loadLiveData() {
     bridgeRequest("/bridge/users"),
     bridgeRequest("/bridge/steps"),
     bridgeRequest("/bridge/pricing"),
-    bridgeRequest("/bridge/gamerspay/status").catch(() => null)
+    refreshGamersPayStatus()
   ]);
   liveOverview = overview;
   state.products = products;
@@ -457,17 +481,18 @@ function renderGamersPayBar() {
   const gp = liveMode
     ? gamerspayState
     : { configured: true, autoFulfill: gamerspayState.autoFulfill, balance: 61.48, currency: "USD", pendingCount: 0 };
-  const balanceText = !gp.configured
-    ? "API Key မထည့်ရသေး"
-    : gp.balanceError
-      ? `Error (${gp.balanceError})`
+  const connectionError = gp.balanceError || gp.productsError;
+  const balanceText = connectionError
+    ? connectionError
+    : !gp.configured
+      ? "API Key မထည့်ရသေး"
       : gp.balance !== null && gp.balance !== undefined
         ? `$${Number(gp.balance).toFixed(2)} ${gp.currency || "USD"}`
         : "—";
   const autoOn = Boolean(gp.autoFulfill);
   return `<div class="gp-bar">
     <div class="gp-bar-info">
-      <div class="gp-bar-stat"><span>GAMERSPAY API</span><strong>${gp.configured ? (liveMode ? "ချိတ်ဆက်ထားသည်" : "Demo Preview") : "ပိတ်ထားသည်"}</strong></div>
+      <div class="gp-bar-stat"><span>GAMERSPAY API</span><strong>${connectionError ? "ချိတ်ဆက်မရပါ" : gp.configured ? (liveMode ? "ချိတ်ဆက်ထားသည်" : "Demo Preview") : "ပိတ်ထားသည်"}</strong></div>
       <div class="gp-bar-stat"><span>WALLET BALANCE</span><strong>${escapeHtml(balanceText)}</strong></div>
       <div class="gp-bar-stat"><span>လုပ်ဆောင်ဆဲ ORDERS</span><strong>${gp.pendingCount || 0} ခု</strong></div>
     </div>
@@ -892,7 +917,7 @@ async function triggerGamersPayOrder(order) {
   try {
     const res = await bridgeRequest(`/bridge/orders/${order.id}/fulfill`, { method: "POST" });
     if (res.order) Object.assign(order, res.order);
-    gamerspayState = await bridgeRequest("/bridge/gamerspay/status").catch(() => gamerspayState);
+    await refreshGamersPayStatus();
     renderPage();
     showOrderDetail(order.id);
     if (res.result?.ok) {
@@ -912,7 +937,7 @@ async function syncGamersPayOrder(order) {
   try {
     const res = await bridgeRequest(`/bridge/orders/${order.id}/sync`, { method: "POST" });
     if (res.order) Object.assign(order, res.order);
-    gamerspayState = await bridgeRequest("/bridge/gamerspay/status").catch(() => gamerspayState);
+    await refreshGamersPayStatus();
     renderPage();
     showOrderDetail(order.id);
     toast(`Order #${order.id} GamersPay status: ${order.fulfillmentStatus || "updated"}`);
@@ -929,7 +954,7 @@ async function updateOrderStatus(order, status) {
         method: "PATCH",
         body: JSON.stringify({ status })
       }));
-      gamerspayState = await bridgeRequest("/bridge/gamerspay/status").catch(() => gamerspayState);
+      await refreshGamersPayStatus();
     } else {
       order.status = status;
     }
