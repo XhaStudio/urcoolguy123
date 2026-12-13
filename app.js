@@ -104,6 +104,7 @@ const initialState = {
     { key: "start_menu_prompt", title: "စတင်မီနူးစာသား", text: "ဘာဝယ်ယူချင်ပါသလဲ? အောက်က ခလုတ်ကိုနှိပ်ပြီး စတင်နိုင်ပါတယ် 👇" },
     { key: "home_prompt", title: "ပင်မမီနူးစာသား", text: "ဘာလေးဝယ်ယူချင်ပါသလဲခင်ဗျာ" },
     { key: "category_prompt", title: "အမျိုးအစားရွေးချယ်ရန်", text: "ဝယ်ယူလိုတဲ့ အမျိုးအစားကို ရွေးပါ 👇" },
+    { key: "keyboard_hint", title: "Reply keyboard အသုံးပြုရန်", text: "အောက်က keyboard ခလုတ်တွေကိုလည်း အသုံးပြုနိုင်ပါတယ် 👇" },
     { key: "order_guide", title: "မှာယူနည်း လမ်းညွှန်", text: "📖 Order တင်နည်း\n\n1️⃣ “Order အသစ်တင်ရန်” ကိုနှိပ်ပါ။\n2️⃣ Game အမျိုးအစားနဲ့ Package ကိုရွေးပါ။\n3️⃣ Bot ကတောင်းတဲ့ Game ID ကို ပို့ပါ။ MLBB အတွက် User ID နဲ့ Zone ID နှစ်ခုလုံး၊ QR Bonus အတွက် ID နဲ့ Game Name ကိုပို့ပါ။\n4️⃣ ငွေပေးချေမှုနည်းလမ်းကိုရွေးပြီး ငွေလွှဲပါ။ ပြီးရင် screenshot ကို Bot chat ထဲပို့ပါ။\n5️⃣ Order အခြေအနေကို ဒီ Bot chat ထဲမှာ ပြန်အသိပေးပါမယ်။\n\nမီနူးခလုတ်တွေ မမြင်ရရင် စာရိုက်တဲ့နေရာရဲ့ ညာဘက်က လေးကွက်ပုံကိုနှိပ်ပါ။" },
     { key: "shop_closed", title: "ဆိုင်ပိတ်ချိန် အသိပေးစာ", text: "ဆိုင်ဖွင့်ချိန်မှာ နေ့စဉ် မနက် 8:30 မှ ည 11:00 ထိ။ ဖွင့်ချိန်အတွင်း ပြန်လာပြီး order တင်ပေးပါနော်။" },
     { key: "category_note_qr", title: "QR Bonus UC အကြောင်း", text: "Available Qr Bonus UC 🔗💳\n(Login ဝင်ဖြည့်မှရ)\n\n(purchase gift လဲရပါတယ်)" },
