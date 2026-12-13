@@ -24,6 +24,15 @@ const initialState = {
     { key: "pubg_monthly_pass", category: "PUBG Battle Pass", name: "Monthly Pass", price: 26000, bonus: 0 },
     { key: "pubg_elite_pass", category: "PUBG Battle Pass", name: "Elite Battle Pass", price: 50000, bonus: 0 },
     { key: "pubg_premium_pass", category: "PUBG Battle Pass", name: "Premium Battle Pass", price: 95000, bonus: 0 },
+    { key: "wwm_beads60", category: "Where Winds Meet", name: "Echo Beads 60", price: 6000, bonus: 0 },
+    { key: "wwm_beads180", category: "Where Winds Meet", name: "Echo Beads 180", price: 20000, bonus: 0 },
+    { key: "wwm_beads600", category: "Where Winds Meet", name: "Echo Beads 600", price: 55000, bonus: 0 },
+    { key: "wwm_beads1800", category: "Where Winds Meet", name: "Echo Beads 1800", price: 138000, bonus: 0 },
+    { key: "wwm_beads3000", category: "Where Winds Meet", name: "Echo Beads 3000", price: 225000, bonus: 0 },
+    { key: "wwm_beads6000", category: "Where Winds Meet", name: "Echo Beads 6000", price: 450000, bonus: 0 },
+    { key: "wwm_monthly_pass", category: "Where Winds Meet", name: "Monthly Pass", price: 26000, bonus: 0 },
+    { key: "wwm_elite_pass", category: "Where Winds Meet", name: "Elite Battle Pass", price: 50000, bonus: 0 },
+    { key: "wwm_premium_pass", category: "Where Winds Meet", name: "Premium Battle Pass", price: 95000, bonus: 0 },
     { key: "mlbb_weekly", category: "MLBB Diamonds", name: "Weekly Pass", price: 9000, bonus: 65 },
     { key: "mlbb_dia86", category: "MLBB Diamonds", name: "Dia 86", price: 7500, bonus: 50 },
     { key: "mlbb_dia172", category: "MLBB Diamonds", name: "Dia 172", price: 14000, bonus: 100 },
@@ -77,17 +86,80 @@ const initialState = {
     { id: "9837102456", name: "Aye Chan", username: "@ayechan_7", joined: "2026-12-07", orders: 1, spent: 106000, lastSeen: "၂ ရက်" }
   ],
   messages: [
-    { key: "welcome", title: "စတင်မိတ်ဆက်", text: "မဂ်လာပါ\n\nPUBG UC / PUBG Battle Pass / QR Bonus UC / MLBB Diamonds စိတ်ကြိုက်ဝယ်ယူနိုင်ပါပီခင်ဗျာ" },
+    { key: "welcome", title: "စတင်မိတ်ဆက်", text: "မဂ်လာပါ\n\nPUBG UC / Prime Pack / QR Bonus UC / MLBB / Where Winds Meet စိတ်ကြိုက်ဝယ်ယူနိုင်ပါပီခင်ဗျာ" },
     { key: "package", title: "Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော UC အမျိုးအစားကို ရွေးချယ်ပေးပါ။" },
     { key: "pubg_pass_package", title: "PUBG Battle Pass ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော PUBG Battle Pass ကို ရွေးချယ်ပေးပါ။" },
+    { key: "wwm_package", title: "Where Winds Meet Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော Echo Beads သို့မဟုတ် Pass ကို ရွေးချယ်ပေးပါ။" },
     { key: "id", title: "Game ID တောင်းရန်", text: "သင့် PUBG Character ID ကို ပို့ပေးပါ\nဥပမာ - 5123456789" },
+    { key: "wwm_id", title: "Where Winds Meet Game ID တောင်းရန်", text: "သင့် Where Winds Meet Game ID ကို ပို့ပေးပါ။" },
     { key: "payment", title: "ငွေလွှဲရန်", text: "{order_header}\n\n{amount}\n\nငွေလွှဲရန်\n{pay_info}\n\nငွေလွှဲပြီးရင် screenshot ကို ဒီမှာ ပို့ပေးပါ 📸" },
     { key: "approved", title: "UC ထည့်သွင်းနေကြောင်း", text: "✅ Order #{order_id} ထည့်သွင်းနေပါပြီ!\n{package} ကို ID {game_id} သို့ UCဖြည့်နေပါပြီ 15 မိနစ်အတွင်းမရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
     { key: "mlbb_package", title: "MLBB Package ရွေးချယ်ရန်", text: "ဝယ်ယူလိုသော MLBB package ကို ရွေးချယ်ပေးပါ။" },
     { key: "mlbb_id", title: "MLBB User ID နှင့် Zone ID တောင်းရန်", text: "Mobile Legends User ID နဲ့ Zone ID ကို ပို့ပေးပါ\nဥပမာ - 123456789 (1234)" },
     { key: "mlbb_approved", title: "MLBB Diamonds ထည့်သွင်းနေကြောင်း", text: "✅ Order #{order_id} ထည့်သွင်းနေပါပြီ!\n{package} ကို MLBB User ID {game_id} (Zone ID: {zone_id}) သို့ ထည့်သွင်းနေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
     { key: "pubg_pass_approved", title: "PUBG Battle Pass လုပ်ဆောင်နေကြောင်း", text: "✅ Order #{order_id} ကို လက်ခံပြီးပါပြီ!\n{package} ကို PUBG ID {game_id} အတွက် ဆောင်ရွက်နေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
-    { key: "uc_completed", title: "UC ထည့်သွင်းပြီးစီးကြောင်း (Auto)", text: "🎉 Order #{order_id} ပြီးစီးပါပြီ!\n{package} ကို ID {game_id} သို့ ထည့်သွင်းပြီးပါပြီ။ ဝယ်ယူအားပေးမှုအတွက် ကျေးဇူးတင်ပါတယ် 🙏" }
+    { key: "wwm_approved", title: "Where Winds Meet order လုပ်ဆောင်နေကြောင်း", text: "✅ Order #{order_id} ကို လက်ခံပြီးပါပြီ!\n{package} ကို Where Winds Meet ID {game_id} အတွက် ဆောင်ရွက်နေပါပြီ။ မရောက်ပါက အက်မင်ကိုဆက်သွယ်ပေးပါ ကျေးဇူးတင်ပါတယ် 🙏" },
+    { key: "uc_completed", title: "UC ထည့်သွင်းပြီးစီးကြောင်း (Auto)", text: "🎉 Order #{order_id} ပြီးစီးပါပြီ!\n{package} ကို ID {game_id} သို့ ထည့်သွင်းပြီးပါပြီ။ ဝယ်ယူအားပေးမှုအတွက် ကျေးဇူးတင်ပါတယ် 🙏" },
+    { key: "start_instructions", title: "စတင်ရန် လမ်းညွှန်", text: "စတင်မှာယူရန် အောက်က “Order အသစ်တင်ရန်” ခလုတ်ကို နှိပ်ပါ။\nမီနူးခလုတ်တွေ မမြင်ရပါက စာရိုက်တဲ့နေရာရဲ့ ညာဘက်က လေးကွက်ပုံကို နှိပ်ပြီး မီနူးကို ပြန်ဖွင့်နိုင်ပါတယ်။" },
+    { key: "start_menu_prompt", title: "စတင်မီနူးစာသား", text: "ဘာဝယ်ယူချင်ပါသလဲ? အောက်က ခလုတ်ကိုနှိပ်ပြီး စတင်နိုင်ပါတယ် 👇" },
+    { key: "home_prompt", title: "ပင်မမီနူးစာသား", text: "ဘာလေးဝယ်ယူချင်ပါသလဲခင်ဗျာ" },
+    { key: "category_prompt", title: "အမျိုးအစားရွေးချယ်ရန်", text: "ဝယ်ယူလိုတဲ့ အမျိုးအစားကို ရွေးပါ 👇" },
+    { key: "order_guide", title: "မှာယူနည်း လမ်းညွှန်", text: "📖 Order တင်နည်း\n\n1️⃣ “Order အသစ်တင်ရန်” ကိုနှိပ်ပါ။\n2️⃣ Game အမျိုးအစားနဲ့ Package ကိုရွေးပါ။\n3️⃣ Bot ကတောင်းတဲ့ Game ID ကို ပို့ပါ။ MLBB အတွက် User ID နဲ့ Zone ID နှစ်ခုလုံး၊ QR Bonus အတွက် ID နဲ့ Game Name ကိုပို့ပါ။\n4️⃣ ငွေပေးချေမှုနည်းလမ်းကိုရွေးပြီး ငွေလွှဲပါ။ ပြီးရင် screenshot ကို Bot chat ထဲပို့ပါ။\n5️⃣ Order အခြေအနေကို ဒီ Bot chat ထဲမှာ ပြန်အသိပေးပါမယ်။\n\nမီနူးခလုတ်တွေ မမြင်ရရင် စာရိုက်တဲ့နေရာရဲ့ ညာဘက်က လေးကွက်ပုံကိုနှိပ်ပါ။" },
+    { key: "shop_closed", title: "ဆိုင်ပိတ်ချိန် အသိပေးစာ", text: "ဆိုင်ဖွင့်ချိန်မှာ နေ့စဉ် မနက် 8:30 မှ ည 11:00 ထိ။ ဖွင့်ချိန်အတွင်း ပြန်လာပြီး order တင်ပေးပါနော်။" },
+    { key: "category_note_qr", title: "QR Bonus UC အကြောင်း", text: "Available Qr Bonus UC 🔗💳\n(Login ဝင်ဖြည့်မှရ)\n\n(purchase gift လဲရပါတယ်)" },
+    { key: "category_note_uc", title: "UC အကြောင်း", text: "Available UC 🔤 ပေးရုံသာ\n\nကြာချိန် - 1800 အထက် UC ဆို 15 min\n1800 အောက် UC အသေးဆို မြန်မှမြန် 3 min" },
+    { key: "category_note_pubg_pass", title: "PUBG Battle Pass အကြောင်း", text: "🎟 PUBG Battle Pass ကို ဝယ်ယူရန် package ရွေးပါ။" },
+    { key: "category_note_item", title: "Prime / Pack အကြောင်း", text: "Prime / Pack များ" },
+    { key: "category_note_mlbb", title: "MLBB အကြောင်း", text: "🌈💎 MLBB Diamonds for All Servers 💎🌈\n\nဝယ်ယူလိုသော package ကို ရွေးပါ။" },
+    { key: "category_note_wwm", title: "Where Winds Meet စျေးနှုန်းနှင့်အကြောင်း", text: "Where Winds Meet ပုလဲစျေးနှုန်း\n\n💎 Echo Beads (Echo Beads ဈေးနှုန်းများ)\n60 Beads — 6,000 Ks\n180 Beads — 20,000 Ks\n600 Beads — 55,000 Ks\n1800 Beads — 138,000 Ks\n3000 Beads — 225,000 Ks\n6000 Beads — 450,000 Ks\n\n🎟️ Pass (Pass ဈေးနှုန်းများ)\nMonthly Pass — 26,000 Ks\nElite Battle Pass — 50,000 Ks\nPremium Battle Pass — 95,000 Ks\n\nဝယ်ယူလိုသော package ကို ရွေးပါ။" },
+    { key: "category_note_cyber", title: "Cyber Week အကြောင်း", text: "Cyber Week (Preorder ကြိုမှာပေးပါ)" },
+    { key: "old_button_callback", title: "ခလုတ်ဟောင်း အသိပေးစာ", text: "ဒီ button က အဟောင်းဖြစ်နေပါပြီ။ /start ကို နှိပ်ပြီး Menu အသစ်ကို သုံးပါ။" },
+    { key: "id_request", title: "Package နှင့် Game ID တောင်းရန်", text: "📦 {package} - {price}\n\n{id_prompt}" },
+    { key: "qr_payment_prompt", title: "QR order ငွေပေးချေမှု စတင်ရန်", text: "🧾 Order #{order_id}\n📦 {package}\n💰 {price}\n\nအရင်ဆုံး ငွေပေးချေမယ့် နည်းလမ်းကို ရွေးပါ 👇" },
+    { key: "orders_empty", title: "Order မှတ်တမ်း မရှိသေးကြောင်း", text: "Order မရှိသေးပါဘူး။" },
+    { key: "orders_header", title: "Order မှတ်တမ်းခေါင်းစဉ်", text: "📋 နောက်ဆုံး Order များ\n\n{orders}" },
+    { key: "order_line", title: "Order မှတ်တမ်းတစ်ကြောင်း", text: "#{order_id} | {package} | {price} Ks\n   {status}" },
+    { key: "order_status_awaiting_payment", title: "Status: ငွေလွှဲရန်", text: "💳 ငွေလွှဲရန် စောင့်နေသည်" },
+    { key: "order_status_pending", title: "Status: စစ်ဆေးရန်", text: "⏳ Admin စစ်ဆေးနေသည်" },
+    { key: "order_status_approved", title: "Status: ပြီးစီး", text: "✅ ပြီးစီးပြီ" },
+    { key: "order_status_rejected", title: "Status: ပယ်ချ", text: "❌ ပယ်ချခံရသည်" },
+    { key: "order_status_cancelled", title: "Status: ပယ်ဖျက်", text: "🚫 ပယ်ဖျက်ထားသည်" },
+    { key: "order_status_qr_awaiting_id", title: "Status: Game ID ပို့ရန်", text: "🎮 Game ID ပို့ရန်" },
+    { key: "order_status_qr_waiting_qr_photo", title: "Status: QR ပုံစောင့်", text: "📷 QR ပုံစောင့်နေသည်" },
+    { key: "order_status_qr_waiting_qr_photo_input", title: "Status: Admin QR ပုံပို့ရန်", text: "📷 Admin QR ပုံပို့ရန်" },
+    { key: "order_status_qr_waiting_qr_retry_photo_input", title: "Status: QR အသစ်ပို့ရန်", text: "📷 Admin QR အသစ်ပို့ရန်" },
+    { key: "order_status_qr_waiting_scan", title: "Status: QR scan စောင့်", text: "🔎 QR scan စောင့်နေသည်" },
+    { key: "order_status_qr_waiting_bonus", title: "Status: Bonus စောင့်", text: "💎 QR Bonus ထည့်ရန်" },
+    { key: "contact", title: "ဆက်သွယ်ရန်", text: "☎️ ဆက်သွယ်ရန်\nAdmin: {admin_contact}" },
+    { key: "payment_info", title: "KBZ Pay / Wave Pay ငွေလွှဲအချက်အလက်", text: "KBZPay: 09-xxxxxxxxx (အမည်)\nWavePay: 09-xxxxxxxxx (အမည်)" },
+    { key: "wwm_payment_info", title: "Where Winds Meet ငွေလွှဲအချက်အလက်", text: "Methods: KBZ Pay or Wave Pay\nAccount: 09766 880 987 (Moe Thu Zar)" },
+    { key: "thai_payment_info", title: "Thai Bank ငွေလွှဲအချက်အလက်", text: "Thai Bank QR လေးပါ\n\nMs.Nilar Phyo\n\n044 876 6470\nKplus bank ကိုလွှဲပေးပါခင်ဗျ\n\nငွေလွှဲပီး screenshot နဲ့တကွ Game Id(ingame name) ပါတခါထဲပို့ပေးပါခင်ဗျ" },
+    { key: "thai_payment_caption", title: "Thai Bank ငွေလွှဲစာသား", text: "🧾 Order #{order_id}\n💰 {amount}\n\n{pay_info}" },
+    { key: "wwm_payment_method_error", title: "Where Winds Meet ငွေပေးချေနည်း အမှားစာ", text: "Where Winds Meet အတွက် KBZ Pay သို့မဟုတ် Wave Pay ကိုသာ အသုံးပြုနိုင်ပါတယ်။" },
+    { key: "payment_order_missing", title: "ငွေလွှဲရန် Order မရှိကြောင်း", text: "ငွေလွှဲရန် စောင့်နေတဲ့ Order မရှိပါ။" },
+    { key: "payment_method_unavailable", title: "ငွေပေးချေလို့မရကြောင်း", text: "ဒီ order ကို ငွေလွှဲလို့ မရတော့ပါ" },
+    { key: "cancel_unavailable", title: "Order ပယ်ဖျက်လို့မရကြောင်း", text: "ပယ်ဖျက်လို့ မရတော့ပါ" },
+    { key: "order_cancelled", title: "Order ပယ်ဖျက်ပြီးကြောင်း", text: "🚫 Order #{order_id} ကို ပယ်ဖျက်လိုက်ပါပြီ။" },
+    { key: "qr_id_invalid", title: "QR Game ID ပုံစံမမှန်ကြောင်း", text: "❗ ပုံစံ မမှန်ပါ။ Game ID နဲ့ Game Name ကို တခါတည်း ပို့ပေးပါ\nဥပမာ - 5123456789 MoeMoe" },
+    { key: "qr_id_request", title: "QR Order အတည်ပြုပြီး Game ID တောင်းရန်", text: "✅ Order #{order_id} ငွေလွှဲအတည်ပြုပြီးပါပြီ။\n\n📦 {package} - {price}\n\nသင့် PUBG Game ID နဲ့ Game Name ကို ပို့ပေးပါ\n\nဥပမာ - 5123456789 MoeMoe" },
+    { key: "qr_id_received", title: "QR Game ID ရရှိပြီးကြောင်း", text: "Game Id နဲ့ name ရရှိပါပီ\n\nAdmin က QR scan လေးပို့ပေးပါမယ် ခဏစောင့်ပေးပါဗျ QR ဝယ်ယူသူများ Online မှာရှိနေပေးပါခင်ဗျ" },
+    { key: "menu_hint", title: "Menu အသုံးပြုရန် အသိပေးစာ", text: "အောက်က Menu ကို နှိပ်ပါ 👇 (သို့မဟုတ် /start)" },
+    { key: "mlbb_id_invalid", title: "MLBB ID ပုံစံမမှန်ကြောင်း", text: "❗ MLBB ID ပုံစံ မမှန်ပါ။ User ID နဲ့ Zone ID ကို ပို့ပေးပါ\nဥပမာ - 123456789 (1234)" },
+    { key: "id_invalid", title: "Game ID ပုံစံမမှန်ကြောင်း", text: "❗ ID ပုံစံ မမှန်ပါ။ ဂဏန်းသီးသန့် ပို့ပေးပါ\nဥပမာ - 5123456789" },
+    { key: "order_summary", title: "Order အချက်အလက်နှင့် ငွေပေးချေရန်", text: "🧾 Order #{order_id}\n📦 {package}\n💰 {price}\n{game_details}{extra}\nငွေပေးချေမယ့် နည်းလမ်းကို ရွေးပါ 👇" },
+    { key: "order_game_id_details", title: "Order summary: Game ID", text: "🎮 ID: {game_id}\n" },
+    { key: "order_mlbb_game_details", title: "Order summary: MLBB User နှင့် Zone ID", text: "🎮 MLBB User ID: {game_id}\n🗺️ Zone ID: {zone_id}\n" },
+    { key: "order_named_game_details", title: "Order summary: Game ID နှင့် Name", text: "🎮 ID: {game_id}\n👤 Name: {game_name}\n" },
+    { key: "qr_order_extra", title: "QR order အပိုအသိပေးစာ", text: "\n🔗 QR Bonus UC ဖြစ်လို့ ငွေလွှဲပြီး screenshot ပို့ပေးပါ။\n" },
+    { key: "cyber_order_extra", title: "Cyber Week preorder အသိပေးစာ", text: "\n🛒 Preorder ဖြစ်ပါတယ်။\n" },
+    { key: "screenshot_order_missing", title: "ငွေလွှဲ screenshot ပို့ရန် Order မရှိကြောင်း", text: "ငွေလွှဲရန် စောင့်နေတဲ့ Order မရှိပါ။ /start နှိပ်ပြီး Order အသစ်လုပ်ပါ။" },
+    { key: "screenshot_duplicate", title: "Screenshot ထပ်နေကြောင်း", text: "⚠️ ဒီ screenshot ကို အရင်က သုံးပြီးသားပါ။ အသစ်ပို့ပေးပါ။" },
+    { key: "screenshot_pending", title: "Screenshot စစ်ဆေးနေကြောင်း", text: "ငွေလွှဲ ss ကိုရောက်မရောက်စစ်ဆေးနေပါပီ ခဏလေးစောင့်ပေးပါခင်ဗျ" },
+    { key: "qr_scan_caption", title: "QR Scan ပုံပို့စာ", text: "QR Scan လေးပါဗျ Scan လေးဖတ်ပီးရင်ပြန်ပြောပေးပါဗျ" },
+    { key: "qr_retry_caption", title: "QR အသစ်ပို့စာ", text: "QR ဖတ်လို့မရသဖြင့် QR အသစ်ပို့ပေးလိုက်ပါတယ်ဗျ။\nScan အသစ်ထပ်ဖတ်ပေးပါဗျ။" },
+    { key: "order_rejected", title: "Order ပယ်ချကြောင်း", text: "❌ Order #{order_id} ကို လက်မခံနိုင်ပါ။\nငွေလွှဲမှု မမှန်ကန်ခြင်း ဖြစ်နိုင်ပါတယ်။ Admin ကို ဆက်သွယ်ပါ။" },
+    { key: "qr_order_completed", title: "QR Order ပြီးစီးကြောင်း", text: "QR Bonus UC လေးထည့်ပီးပါပီဗျ\nဝယ်ယူအားပေးတာကျေးဇူးပါခင်ဗျာ" },
+    { key: "auto_fulfillment_failure", title: "Auto ထည့်သွင်းမှု မအောင်မြင်ကြောင်း", text: "⚠️ Order #{order_id} ({package} · ID: {game_id}) ကို အလိုအလျောက် ထည့်သွင်းရာတွင် အခက်အခဲရှိနေပါသည်။\nAdmin မှ စစ်ဆေးပြီး အမြန်ဆုံး ဆောင်ရွက်ပေးပါမည်။" }
   ]
 };
 
@@ -107,6 +179,7 @@ const statusNames = {
   cancelled: "ပယ်ဖျက်",
   qr_awaiting_id: "Game ID ပို့ရန်",
   qr_waiting_qr_photo_input: "QR ပုံပို့ရန်",
+  qr_waiting_qr_retry_photo_input: "QR အသစ်ပို့ရန်",
   qr_waiting_scan: "QR Scan စောင့်",
   qr_waiting_qr_photo: "QR ပုံစောင့်",
   qr_waiting_bonus: "Bonus စောင့်"
@@ -147,8 +220,22 @@ const defaultDemoGamerspayRules = {
   uc1800: { enabled: true, items: [{ game: "pubg", sku: "1800_uc", quantity: 1 }], costUsd: 22.25 },
   uc2460: { enabled: true, items: [{ game: "pubg", sku: "1800_uc", quantity: 1 }, { game: "pubg", sku: "660_uc", quantity: 1 }], costUsd: 31.15 },
   uc3850: { enabled: true, items: [{ game: "pubg", sku: "3850_uc", quantity: 1 }], costUsd: 44.5 },
-  uc8100: { enabled: true, items: [{ game: "pubg", sku: "8100_uc", quantity: 1 }], costUsd: 89.0 }
+  uc8100: { enabled: true, items: [{ game: "pubg", sku: "8100_uc", quantity: 1 }], costUsd: 89.0 },
+  prime: { enabled: true, items: [{ game: "pubg_mobile", sku: "prime_1_month", quantity: 1 }] },
+  primeplus: { enabled: true, items: [{ game: "pubg_mobile", sku: "prime_plus_1_month", quantity: 1 }] }
 };
+
+for (const [key, sku] of Object.entries({
+  firearm: "upgradable_firearm_materials", mythic: "mythic_emblem_pack",
+  firstpack: "first_purchase_pack", weekly1: "weekly_deal_pack_1", weekly2: "weekly_deal_pack_2",
+  cw_p1: "prime_1_month", cw_p6: "prime_6_months",
+  cw_pp1: "prime_plus_1_month", cw_pp6: "prime_plus_6_months"
+})) {
+  defaultDemoGamerspayRules[key] = { enabled: true, items: [{ game: "pubg_mobile", sku, quantity: 1 }] };
+}
+for (const product of initialState.products) {
+  defaultDemoGamerspayRules[product.key] ||= { enabled: false, items: [] };
+}
 
 function loadState() {
   try {
@@ -504,7 +591,7 @@ function renderGamersPayBar() {
 }
 
 function pageHeading(title, description, actions = "") {
-  return `<div class="page-heading"><div><div class="eyebrow">UC & MLBB SHOP</div><h1>${title}</h1><p>${description}</p></div>${actions ? `<div class="heading-actions">${actions}</div>` : ""}</div>`;
+  return `<div class="page-heading"><div><div class="eyebrow">GAME TOP-UP SHOP</div><h1>${title}</h1><p>${description}</p></div>${actions ? `<div class="heading-actions">${actions}</div>` : ""}</div>`;
 }
 
 function statCard(title, value, foot, icon) {
@@ -619,9 +706,9 @@ function renderProducts() {
         const calculated = configured && exchangeRate
           ? calculatedPackagePrice(costUsd, exchangeRate, profitKs)
           : null;
-        const gpRule = rulesMap[product.key];
+        const gpRule = rulesMap[product.key] || { enabled: false, items: [] };
         const gpCell = gpRule
-          ? `<div><button class="gp-toggle-pill ${gpRule.enabled ? "on" : ""}" type="button" data-toggle-gp-pkg="${escapeHtml(product.key)}">Auto: ${gpRule.enabled ? "ON" : "OFF"}</button></div><div class="cell-muted">${escapeHtml(formatSkuList(gpRule.items))}${gpRule.rawCostUsd || gpRule.costUsd ? ` · $${Number(gpRule.rawCostUsd ?? gpRule.costUsd).toFixed(3).replace(/\.?0+$/, "")}` : ""}</div>`
+          ? `<div><button class="gp-toggle-pill ${gpRule.enabled ? "on" : ""}" type="button" data-toggle-gp-pkg="${escapeHtml(product.key)}">Auto: ${gpRule.enabled ? "ON" : "OFF"}</button> <button class="icon-button" type="button" data-edit-gp-pkg="${escapeHtml(product.key)}" title="Provider products" aria-label="${escapeHtml(product.name)} provider products">&#9881;</button></div><div class="cell-muted">${gpRule.items.length ? escapeHtml(formatSkuList(gpRule.items)) : "Product ရွေးရန်"}${gpRule.rawCostUsd || gpRule.costUsd ? ` · $${Number(gpRule.rawCostUsd ?? gpRule.costUsd).toFixed(3).replace(/\.?0+$/, "")}` : ""}</div>`
           : `<span class="cell-muted">Manual</span>`;
         return `<tr><td><span class="cell-strong">${escapeHtml(product.name)}</span><div class="cell-muted">Code: ${escapeHtml(product.key)}</div></td>
           <td>${product.bonus ? `${Number(product.bonus).toLocaleString()} B` : '<span class="cell-muted">—</span>'}</td>
@@ -785,6 +872,65 @@ function renderPage() {
   bindPageEvents();
 }
 
+async function editGamersPayRule(pkgKey, enable = false) {
+  if (liveMode) await refreshGamersPayStatus();
+  const rules = liveMode ? gamerspayState.rules || {} : defaultDemoGamerspayRules;
+  const rule = rules[pkgKey] || { enabled: false, items: [] };
+  const catalog = liveMode ? gamerspayState.catalog || [] : Object.entries(
+    Object.values(defaultDemoGamerspayRules).flatMap(r => r.items).reduce((games, item) => {
+      (games[item.game] ||= {})[item.sku] = { sku: item.sku, display: item.sku };
+      return games;
+    }, {})
+  ).map(([game, items]) => ({ game, items: Object.values(items) }));
+  const choices = catalog.flatMap(game => (game.items || []).map(item => ({
+    game: game.game, sku: item.sku, label: `${game.display_name || game.game} / ${item.display || item.sku}`
+  })));
+  if (!choices.length) { toast("Provider catalog မရရှိပါ။ ပြန်စမ်းပါ။"); return; }
+  const options = choices.map((item, index) => `<option value="${index}">${escapeHtml(item.label)}</option>`).join("");
+  const product = state.products.find(p => p.key === pkgKey);
+  showModal(product?.name || pkgKey, "Provider products", `<div id="gp-rule-items"></div><button class="icon-button" id="gp-add-item" title="Add product" aria-label="Add product">+</button>`, `<button class="button" data-close-modal>ပယ်ဖျက်ရန်</button><button class="button primary" id="gp-save-rule">သိမ်းရန်</button>`);
+  const container = document.getElementById("gp-rule-items");
+  const addItem = (item = null) => {
+    const row = document.createElement("div");
+    row.className = "field";
+    row.innerHTML = `<select class="input" required aria-label="Provider product"><option value="">Product ရွေးရန်</option>${options}</select><input class="input" type="number" required min="1" max="100" step="1" value="${item?.quantity || 1}" aria-label="Quantity"><button class="icon-button" type="button" title="Remove product" aria-label="Remove product">&#215;</button>`;
+    const index = item ? choices.findIndex(c => c.game === item.game && c.sku === item.sku) : -1;
+    row.querySelector("select").value = index >= 0 ? String(index) : "";
+    row.querySelector("button").addEventListener("click", () => row.remove());
+    container.append(row);
+  };
+  if (rule.items.length) rule.items.forEach(addItem); else addItem();
+  document.getElementById("gp-add-item").addEventListener("click", () => {
+    if (container.children.length < 20) addItem();
+  });
+  document.getElementById("gp-save-rule").addEventListener("click", async event => {
+    const items = [];
+    for (const row of container.children) {
+      const select = row.querySelector("select");
+      const input = row.querySelector("input");
+      if (!select.reportValidity() || !input.reportValidity()) return;
+      const chosen = choices[Number(select.value)];
+      if (!chosen) { toast("Provider product ရွေးပါ။"); return; }
+      items.push({ game: chosen.game, sku: chosen.sku, quantity: Number(input.value) });
+    }
+    if (!items.length) { toast("Provider product ရွေးပါ။"); return; }
+    const enabled = enable || rule.enabled;
+    event.currentTarget.disabled = true;
+    try {
+      if (liveMode) {
+        await bridgeRequest("/bridge/gamerspay/settings", { method: "PATCH", body: JSON.stringify({ pkgKey, enabled, items }) });
+        await refreshGamersPayStatus();
+      } else defaultDemoGamerspayRules[pkgKey] = { enabled, items };
+      document.getElementById("modal-root").innerHTML = "";
+      renderPage();
+      toast("Provider products သိမ်းပြီးပါပြီ။");
+    } catch (error) {
+      toast(error.message);
+      document.getElementById("gp-save-rule").disabled = false;
+    }
+  });
+}
+
 function showModal(title, subtitle, body, footer = "", wide = false) {
   const root = document.getElementById("modal-root");
   root.innerHTML = `<div class="modal-backdrop" data-close-modal><section class="modal ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}"><div class="modal-header"><div><h2>${escapeHtml(title)}</h2>${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ""}</div><button class="icon-button" data-close-modal aria-label="ပိတ်ရန်">×</button></div>${body ? `<div class="modal-body">${body}</div>` : ""}${footer ? `<div class="modal-footer">${footer}</div>` : ""}</section></div>`;
@@ -845,7 +991,7 @@ function editMessage(index) {
       if (liveMode) {
         state.messages[index] = await bridgeRequest(`/bridge/steps/${encodeURIComponent(message.key)}`, {
           method: "PATCH",
-          body: JSON.stringify({ text })
+          body: JSON.stringify({ title, text })
         });
       } else {
         state.messages[index] = { ...message, title, text };
@@ -888,7 +1034,7 @@ function showOrderDetail(id) {
     ${chatUrl ? `<div class="detail-item"><span>ဆက်သွယ်ရန်</span><strong><a href="${escapeHtml(chatUrl)}" target="_blank" rel="noopener noreferrer">Telegram chat ဖွင့်ရန် ↗</a></strong></div>` : ""}
     <div class="detail-item"><span>PACKAGE</span><strong>${escapeHtml(order.package)}</strong></div>
     <div class="detail-item"><span>စျေးနှုန်း</span><strong>${money(order.price)}</strong></div>
-    <div class="detail-item"><span>${order.gameType === "mlbb" ? "MLBB USER ID" : "PUBG GAME ID"}</span><strong>${escapeHtml(order.gameId)}</strong></div>
+    <div class="detail-item"><span>${order.gameType === "mlbb" ? "MLBB USER ID" : order.gameType === "wwm" ? "WHERE WINDS MEET ID" : "PUBG GAME ID"}</span><strong>${escapeHtml(order.gameId)}</strong></div>
     ${order.server && order.server !== "-" ? `<div class="detail-item"><span>${order.gameType === "mlbb" ? "ZONE ID" : "SERVER"}</span><strong>${escapeHtml(order.server)}</strong></div>` : ""}
     <div class="detail-item"><span>အော်ဒါတင်ချိန်</span><strong>${escapeHtml(order.time)}</strong></div>
   </div>${gpSection}`;
@@ -1141,12 +1287,20 @@ function bindPageEvents() {
       if (button) button.disabled = false;
     }
   });
+  document.querySelectorAll("[data-edit-gp-pkg]").forEach(button => {
+    button.addEventListener("click", () => editGamersPayRule(button.dataset.editGpPkg).catch(error => toast(error.message)));
+  });
   document.querySelectorAll("[data-toggle-gp-pkg]").forEach((button) => {
     button.addEventListener("click", async () => {
       const pkgKey = button.dataset.toggleGpPkg;
       const rulesMap = liveMode ? (gamerspayState.rules || {}) : defaultDemoGamerspayRules;
       const current = Boolean(rulesMap[pkgKey]?.enabled);
       const next = !current;
+      if (next && !rulesMap[pkgKey]?.items?.length) {
+        try { await editGamersPayRule(pkgKey, true); } catch (error) { toast(error.message); }
+        return;
+      }
+      button.disabled = true;
       if (!liveMode) {
         if (defaultDemoGamerspayRules[pkgKey]) defaultDemoGamerspayRules[pkgKey].enabled = next;
         renderPage();
@@ -1165,6 +1319,8 @@ function bindPageEvents() {
         toast(`${pkgKey} Auto-Fulfill ကို ${next ? "ON" : "OFF"} ပြောင်းပြီးပါပြီ။`);
       } catch (error) {
         toast(`Package toggle မရပါ: ${error.message}`);
+      } finally {
+        button.disabled = false;
       }
     });
   });
