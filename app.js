@@ -104,7 +104,7 @@ const initialState = {
     { key: "start_menu_prompt", title: "စတင်မီနူးစာသား", text: "ဘာဝယ်ယူချင်ပါသလဲ? အောက်က ခလုတ်ကိုနှိပ်ပြီး စတင်နိုင်ပါတယ် 👇" },
     { key: "home_prompt", title: "ပင်မမီနူးစာသား", text: "ဘာလေးဝယ်ယူချင်ပါသလဲခင်ဗျာ" },
     { key: "category_prompt", title: "အမျိုးအစားရွေးချယ်ရန်", text: "ဝယ်ယူလိုတဲ့ အမျိုးအစားကို ရွေးပါ 👇" },
-    { key: "keyboard_hint", title: "Reply keyboard အသုံးပြုရန်", text: "အောက်က keyboard ခလုတ်တွေကိုလည်း အသုံးပြုနိုင်ပါတယ် 👇" },
+    { key: "keyboard_hint", title: "Reply keyboard အသုံးပြုရန်", text: "ပင်မ menu ခလုတ်များကို အောက်က keyboard မှလည်း အသုံးပြုနိုင်ပါတယ် 👇" },
     { key: "order_guide", title: "မှာယူနည်း လမ်းညွှန်", text: "📖 Order တင်နည်း\n\n1️⃣ “Order အသစ်တင်ရန်” ကိုနှိပ်ပါ။\n2️⃣ Game အမျိုးအစားနဲ့ Package ကိုရွေးပါ။\n3️⃣ Bot ကတောင်းတဲ့ Game ID ကို ပို့ပါ။ MLBB အတွက် User ID နဲ့ Zone ID နှစ်ခုလုံး၊ QR Bonus အတွက် ID နဲ့ Game Name ကိုပို့ပါ။\n4️⃣ ငွေပေးချေမှုနည်းလမ်းကိုရွေးပြီး ငွေလွှဲပါ။ ပြီးရင် screenshot ကို Bot chat ထဲပို့ပါ။\n5️⃣ Order အခြေအနေကို ဒီ Bot chat ထဲမှာ ပြန်အသိပေးပါမယ်။\n\nမီနူးခလုတ်တွေ မမြင်ရရင် စာရိုက်တဲ့နေရာရဲ့ ညာဘက်က လေးကွက်ပုံကိုနှိပ်ပါ။" },
     { key: "shop_closed", title: "ဆိုင်ပိတ်ချိန် အသိပေးစာ", text: "ဆိုင်ဖွင့်ချိန်မှာ နေ့စဉ် မနက် 8:30 မှ ည 11:00 ထိ။ ဖွင့်ချိန်အတွင်း ပြန်လာပြီး order တင်ပေးပါနော်။" },
     { key: "category_note_qr", title: "QR Bonus UC အကြောင်း", text: "Available Qr Bonus UC 🔗💳\n(Login ဝင်ဖြည့်မှရ)\n\n(purchase gift လဲရပါတယ်)" },
@@ -160,6 +160,7 @@ const initialState = {
     { key: "qr_retry_caption", title: "QR အသစ်ပို့စာ", text: "QR ဖတ်လို့မရသဖြင့် QR အသစ်ပို့ပေးလိုက်ပါတယ်ဗျ။\nScan အသစ်ထပ်ဖတ်ပေးပါဗျ။" },
     { key: "order_rejected", title: "Order ပယ်ချကြောင်း", text: "❌ Order #{order_id} ကို လက်မခံနိုင်ပါ။\nငွေလွှဲမှု မမှန်ကန်ခြင်း ဖြစ်နိုင်ပါတယ်။ Admin ကို ဆက်သွယ်ပါ။" },
     { key: "qr_order_completed", title: "QR Order ပြီးစီးကြောင်း", text: "QR Bonus UC လေးထည့်ပီးပါပီဗျ\nဝယ်ယူအားပေးတာကျေးဇူးပါခင်ဗျာ" },
+    { key: "uc_manual_completed", title: "UC ထည့်ပြီးစီးကြောင်း (Admin)", text: "Customer ဘက် UC ဖြည့်လို့ပြီးပါပြီ ကျေးဇူးပါဗျာ" },
     { key: "auto_fulfillment_failure", title: "Auto ထည့်သွင်းမှု မအောင်မြင်ကြောင်း", text: "⚠️ Order #{order_id} ({package} · ID: {game_id}) ကို အလိုအလျောက် ထည့်သွင်းရာတွင် အခက်အခဲရှိနေပါသည်။\nAdmin မှ စစ်ဆေးပြီး အမြန်ဆုံး ဆောင်ရွက်ပေးပါမည်။" }
   ]
 };
@@ -688,7 +689,7 @@ function renderProducts() {
   const exchangeRate = Number(pricingDraftExchangeRate ?? state.pricing.exchangeRate) || 0;
   const rulesMap = liveMode ? (gamerspayState.rules || {}) : defaultDemoGamerspayRules;
   const hasGpRules = Object.values(rulesMap).some((rule) => rule.costUsd !== null && rule.costUsd !== undefined);
-  return `${pageHeading("စျေးနှုန်းများ", liveMode ? "Package စျေးနှုန်းပြောင်းလဲမှုများသည် bot နှင့်ချက်ချင်း sync ဖြစ်ပါမည်။" : "Package စျေးနှုန်းကို လွယ်ကူစွာ ပြင်ဆင်နိုင်ပါသည်။ ပြင်ဆင်မှုများသည် browser ထဲတွင်သာ သိမ်းမည်။", `<button class="button" id="reset-prices">ပြန်လည်သတ်မှတ်ရန်</button>`)}
+  return `${pageHeading("စျေးနှုန်းများ", liveMode ? "Package အမည်၊ Baht နှင့် စျေးနှုန်းပြောင်းလဲမှုများသည် bot နှင့်ချက်ချင်း sync ဖြစ်ပါမည်။" : "Package အမည်၊ Baht နှင့် စျေးနှုန်းကို ပြင်ဆင်နိုင်ပါသည်။ ပြင်ဆင်မှုများသည် browser ထဲတွင်သာ သိမ်းမည်။", `<button class="button" id="reset-prices">ပြန်လည်သတ်မှတ်ရန်</button>`)}
     <section class="panel pricing-panel">
       <div class="panel-heading"><div><h2>ဒေါ်လာနှုန်းနှင့် အမြတ်တွက်ချက်မှု</h2><p>USD အရင်း × ဒေါ်လာနှုန်း + Package အမြတ် (Ks) = ရောင်းစျေး</p></div>${hasGpRules ? `<button class="button small" id="fill-gamerspay-costs">⚡ GamersPay USD အရင်းဖြည့်ရန်</button>` : ""}</div>
       <div class="pricing-controls">
@@ -718,7 +719,7 @@ function renderProducts() {
           <td><input class="input pricing-input" id="pricing-profit-${escapeHtml(product.key)}" type="number" min="0" max="2000000000" step="1" value="${escapeHtml(profitKs)}" placeholder="Ks" inputmode="numeric" aria-label="${escapeHtml(product.name)} အမြတ် Ks"></td>
           <td class="price-cell" data-calculated-price="${escapeHtml(product.key)}">${calculated === null ? '<span class="cell-muted">—</span>' : money(calculated)}</td>
           <td class="price-cell">${product.price ? money(product.price) : '<span class="cell-muted">မသတ်မှတ်ရသေး</span>'}</td>
-          <td><button class="button small" data-edit-price="${escapeHtml(product.key)}">စျေးပြင်</button></td></tr>`;
+          <td><button class="button small" data-edit-price="${escapeHtml(product.key)}">Package / စျေးပြင်</button></td></tr>`;
       }).join("")}</tbody></table></div>`).join("") || `<div class="table-empty">Package မတွေ့ပါ။</div>`}
       <div class="table-footer"><span>${liveMode ? "Bot database ထဲတွင် သိမ်းဆည်းထားသည်" : "ဤ browser ထဲမှာသာ သိမ်းဆည်းထားသည်"}</span><span>${items.length} / ${state.products.length}</span></div>
     </section>`;
@@ -943,26 +944,42 @@ function showModal(title, subtitle, body, footer = "", wide = false) {
 function editPrice(key) {
   const product = state.products.find((item) => item.key === key);
   if (!product) return;
-  const body = `<div class="field"><label class="form-label" for="price-edit-name">Package</label><input class="input" id="price-edit-name" value="${escapeHtml(product.name)}" readonly></div>
-    <div class="field"><label class="form-label" for="price-edit-value">စျေးနှုန်း (Ks)</label><input class="input" id="price-edit-value" type="number" min="0" step="1" value="${Number(product.price)}" inputmode="numeric" required><p class="form-hint">0 ထည့်ပါက စျေးမသတ်မှတ်ရသေးဟု ပြသပါမည်။</p></div>`;
-  showModal("စျေးနှုန်းပြင်ဆင်ရန်", liveMode ? "ပြောင်းလဲမှုသည် bot database သို့ သိမ်းပါမည်။" : "ပြောင်းလဲမှုသည် ဤ browser ထဲတွင်သာ သိမ်းမည်။", body, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="save-price">သိမ်းဆည်းရန်</button>`);
+  const body = `<div class="field"><label class="form-label" for="package-edit-name">Package အမည်</label><input class="input" id="package-edit-name" maxlength="150" value="${escapeHtml(product.name)}" required></div>
+    <div class="field"><label class="form-label" for="package-edit-bonus">Baht (B)</label><input class="input" id="package-edit-bonus" type="number" min="0" max="2000000000" step="1" value="${Number(product.bonus)}" inputmode="numeric" required></div>
+    <div class="field"><label class="form-label" for="package-edit-price">စျေးနှုန်း (Ks)</label><input class="input" id="package-edit-price" type="number" min="0" max="2000000000" step="1" value="${Number(product.price)}" inputmode="numeric" required><p class="form-hint">0 ထည့်ပါက စျေးမသတ်မှတ်ရသေးဟု ပြသပါမည်။</p></div>`;
+  showModal("Package / စျေး ပြင်ဆင်ရန်", liveMode ? "ပြောင်းလဲမှုသည် bot database သို့ သိမ်းပါမည်။" : "ပြောင်းလဲမှုသည် ဤ browser ထဲတွင်သာ သိမ်းမည်။", body, `<button class="button" data-close-modal>မလုပ်တော့ပါ</button><button class="button primary" id="save-price">သိမ်းဆည်းရန်</button>`);
   document.getElementById("save-price").addEventListener("click", async () => {
-    const input = document.getElementById("price-edit-value");
-    const price = Number(input.value);
-    if (!input.value.trim() || !Number.isSafeInteger(price) || price < 0) {
-      input.setCustomValidity("သုည သို့မဟုတ် အပေါင်း ကျပ်ငွေ ဂဏန်းထည့်ပါ။");
-      input.reportValidity();
-      input.addEventListener("input", () => input.setCustomValidity(""), { once: true });
+    const nameInput = document.getElementById("package-edit-name");
+    const bonusInput = document.getElementById("package-edit-bonus");
+    const priceInput = document.getElementById("package-edit-price");
+    const name = nameInput.value.trim();
+    const bonus = Number(bonusInput.value);
+    const price = Number(priceInput.value);
+    if (!name || name.length > 150) {
+      nameInput.setCustomValidity("Package အမည် 1 မှ 150 လုံးအတွင်း ထည့်ပါ။");
+      nameInput.reportValidity();
+      nameInput.addEventListener("input", () => nameInput.setCustomValidity(""), { once: true });
       return;
+    }
+    for (const [input, value, label] of [
+      [bonusInput, bonus, "Baht"],
+      [priceInput, price, "ကျပ်ငွေ"]
+    ]) {
+      if (!input.value.trim() || !Number.isSafeInteger(value) || value < 0 || value > 2000000000) {
+        input.setCustomValidity(`${label} ကို 0 မှ 2,000,000,000 အတွင်း ဂဏန်းဖြင့် ထည့်ပါ။`);
+        input.reportValidity();
+        input.addEventListener("input", () => input.setCustomValidity(""), { once: true });
+        return;
+      }
     }
     try {
       if (liveMode) {
         Object.assign(product, await bridgeRequest(`/bridge/packages/${encodeURIComponent(key)}`, {
           method: "PATCH",
-          body: JSON.stringify({ price })
+          body: JSON.stringify({ name, bonus, price })
         }));
       } else {
-        product.price = price;
+        Object.assign(product, { name, bonus, price });
         saveState();
       }
     } catch (error) {
@@ -971,7 +988,7 @@ function editPrice(key) {
     }
     document.getElementById("modal-root").innerHTML = "";
     renderPage();
-    toast(`${product.name} စျေးနှုန်းကို ${money(price)} အဖြစ် သိမ်းဆည်းပြီးပါပြီ။`);
+    toast(`${product.name} · ${bonus} B · ${money(price)} သိမ်းဆည်းပြီးပါပြီ။`);
   });
 }
 
