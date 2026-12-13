@@ -202,6 +202,7 @@ let pricingDraft = {};
 let pricingDraftExchangeRate = null;
 let broadcastImageFile = null;
 let broadcastPreviewUrl = "";
+let shopState = null;
 let gamerspayState = {
   configured: false,
   autoFulfill: true,
@@ -384,14 +385,15 @@ async function refreshGamersPayStatus() {
 }
 
 async function loadLiveData() {
-  const [overview, products, orders, users, messages, pricing, gpStatus] = await Promise.all([
+  const [overview, products, orders, users, messages, pricing, gpStatus, shopStatus] = await Promise.all([
     bridgeRequest("/bridge/overview"),
     bridgeRequest("/bridge/packages"),
     bridgeRequest("/bridge/orders"),
     bridgeRequest("/bridge/users"),
     bridgeRequest("/bridge/steps"),
     bridgeRequest("/bridge/pricing"),
-    refreshGamersPayStatus()
+    refreshGamersPayStatus(),
+    bridgeRequest("/bridge/shop")
   ]);
   liveOverview = overview;
   state.products = products;
@@ -400,6 +402,7 @@ async function loadLiveData() {
   state.messages = messages;
   state.pricing = pricing;
   if (gpStatus) gamerspayState = gpStatus;
+  shopState = shopStatus;
   pricingDraft = {};
   pricingDraftExchangeRate = null;
 }
@@ -631,6 +634,19 @@ function renderOverview() {
   const chartValues = [26, 40, 35, 57, 48, 69, 61, 88, 75, 96, 83, 112];
   const points = chartValues.map((value, index) => `${26 + index * 75},${145 - value}`).join(" ");
   const areaPoints = `26,155 ${points} 851,155`;
+  const shop = shopState || {
+    mode: "auto",
+    isOpen: true,
+    openTime: "08:30",
+    closeTime: "23:00",
+    closedMessage: "ဆိုင်ကို ယာယီပိတ်ထားပါတယ်။ ပြန်ဖွင့်ချိန်မှာ order တင်ပေးပါနော်။",
+    timezone: "Asia/Yangon"
+  };
+  const shopModeText = shop.mode === "auto"
+    ? "အချိန်လိုက် အလိုအလျောက်"
+    : shop.mode === "open"
+      ? "Manual ဖွင့်ထားသည်"
+      : "Manual ပိတ်ထားသည်";
   return `${pageHeading("ခြုံငုံသုံးသပ်ချက်", "ဆိုင်၏ အော်ဒါနှင့် ရောင်းအားကို တစ်နေရာတည်းမှာ ကြည့်ရှုပါ။", `<button class="button" data-page="orders">အော်ဒါအားလုံး →</button>`)}
     <div class="stats-grid">
       ${statCard("စုစုပေါင်းရောင်းရငွေ", money(revenue), `<span class="good">●</span> ${approvedOrders.length} ခု ပြီးစီးပြီး`, "↗")}
@@ -638,6 +654,35 @@ function renderOverview() {
       ${statCard("စုစုပေါင်း အော်ဒါ", totalOrders, `<span class="good">●</span> ${awaiting} ခု ငွေလွှဲရန် စောင့်နေသည်`, "▤")}
       ${statCard("ဝယ်ယူသူများ", usersCount, `မှတ်တမ်းရှိ ${state.users.length} ဦး`, "♙")}
     </div>
+    <section class="panel shop-control-panel">
+      <div class="panel-heading">
+        <div><h2>ဆိုင် အဖွင့်/အပိတ်</h2><p>${escapeHtml(shop.timezone)} · ${escapeHtml(shopModeText)}</p></div>
+        <span class="gp-badge ${shop.isOpen ? "gp-completed" : "gp-failed"}">${shop.isOpen ? "● ဖွင့်ထားသည်" : "● ပိတ်ထားသည်"}</span>
+      </div>
+      <div class="shop-control-grid">
+        <div class="shop-actions">
+          <label class="form-label">Manual control</label>
+          <div class="heading-actions">
+            <button class="button ${shop.mode === "open" ? "primary" : ""}" id="shop-open" ${!liveMode ? "disabled" : ""}>🟢 Manual ဖွင့်ရန်</button>
+            <button class="button danger" id="shop-close" ${!liveMode ? "disabled" : ""}>🔴 Manual ပိတ်ရန်</button>
+            <button class="button" id="shop-auto" ${!liveMode ? "disabled" : ""}>⏱ အချိန်လိုက် ပြန်ထားရန်</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="form-label" for="shop-open-time">နေ့စဉ် ဖွင့်ချိန်</label>
+          <input class="input shop-time-input" id="shop-open-time" type="time" value="${escapeHtml(shop.openTime)}" ${!liveMode ? "disabled" : ""}>
+        </div>
+        <div class="field">
+          <label class="form-label" for="shop-close-time">နေ့စဉ် ပိတ်ချိန်</label>
+          <input class="input shop-time-input" id="shop-close-time" type="time" value="${escapeHtml(shop.closeTime)}" ${!liveMode ? "disabled" : ""}>
+        </div>
+        <div class="field shop-message-field">
+          <label class="form-label" for="shop-closed-message">ပိတ်ထားစဉ် စာသား</label>
+          <input class="input" id="shop-closed-message" value="${escapeHtml(shop.closedMessage)}" maxlength="4000" ${!liveMode ? "disabled" : ""}>
+        </div>
+        <button class="button primary shop-save-button" id="save-shop-schedule" ${!liveMode ? "disabled" : ""}>အချိန်/စာသား သိမ်းရန်</button>
+      </div>
+    </section>
     <div class="dashboard-grid">
       <section class="panel">
         <div class="panel-heading"><div><h2>ရောင်းအား အခြေအနေ</h2><p>${liveMode ? "Bot database · စုစုပေါင်း" : "Demo data · နောက်ဆုံး ၇ ရက်"}</p></div>${liveMode ? "" : '<button class="button small">ဒီအပတ်⌄</button>'}</div>
@@ -1270,6 +1315,55 @@ function bindPageEvents() {
       toast("အော်ဒါစာရင်းကို ပြန်လည်စစ်ဆေးပြီးပါပြီ။");
     } catch (error) {
       toast(`ပြန်စစ်မရပါ: ${error.message}`);
+    }
+  });
+  for (const [buttonId, mode] of [["shop-open", "open"], ["shop-close", "closed"], ["shop-auto", "auto"]]) {
+    document.getElementById(buttonId)?.addEventListener("click", async () => {
+      if (!liveMode) return;
+      const button = document.getElementById(buttonId);
+      button.disabled = true;
+      try {
+        shopState = await bridgeRequest("/bridge/shop/status", {
+          method: "PATCH",
+          body: JSON.stringify({ mode })
+        });
+        renderPage();
+        toast(mode === "open"
+          ? "ဆိုင်ကို Manual ဖွင့်ထားပါပြီ။"
+          : mode === "closed"
+            ? "ဆိုင်ကို Manual ပိတ်ထားပါပြီ။"
+            : "အချိန်အလိုက် Auto mode ပြန်ထားပါပြီ။");
+      } catch (error) {
+        toast(`ဆိုင်အခြေအနေ ပြောင်းမရပါ: ${error.message}`);
+        button.disabled = false;
+      }
+    });
+  }
+  document.getElementById("save-shop-schedule")?.addEventListener("click", async () => {
+    if (!liveMode) return;
+    const openTime = document.getElementById("shop-open-time").value;
+    const closeTime = document.getElementById("shop-close-time").value;
+    const closedMessage = document.getElementById("shop-closed-message").value.trim();
+    if (!openTime || !closeTime || !closedMessage) {
+      toast("ဖွင့်ချိန်၊ ပိတ်ချိန်နှင့် ပိတ်စာသားကို ထည့်ပါ။");
+      return;
+    }
+    if (openTime >= closeTime) {
+      toast("ဖွင့်ချိန်သည် ပိတ်ချိန်မတိုင်မီ ဖြစ်ရပါမည်။");
+      return;
+    }
+    const button = document.getElementById("save-shop-schedule");
+    button.disabled = true;
+    try {
+      shopState = await bridgeRequest("/bridge/shop/schedule", {
+        method: "PUT",
+        body: JSON.stringify({ openTime, closeTime, closedMessage })
+      });
+      renderPage();
+      toast("ဖွင့်/ပိတ်အချိန်နှင့် ပိတ်စာသားကို သိမ်းပြီးပါပြီ။");
+    } catch (error) {
+      toast(`အချိန်သိမ်းမရပါ: ${error.message}`);
+      button.disabled = false;
     }
   });
   document.getElementById("toggle-gamerspay-auto")?.addEventListener("click", async () => {
