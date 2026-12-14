@@ -190,6 +190,8 @@ select, .input { min-height: 35px; padding: 0 10px; border: 1px solid var(--bord
 .table-footer { display: flex; justify-content: space-between; padding: 11px 15px; color: var(--subtle); font-size: 10px; }
 .product-category { padding: 10px 15px; border-top: 1px solid var(--border); background: #141820; color: var(--lime); font-size: 10px; font-weight: 600; }
 .price-cell { color: var(--lime); font-weight: 600; }
+.product-cell-edit { display: inline-grid; width: 23px; height: 23px; margin-left: 6px; place-items: center; border: 1px solid var(--border); border-radius: 6px; background: #1a1f29; color: var(--muted); font-size: 12px; cursor: pointer; vertical-align: middle; }
+.product-cell-edit:hover { border-color: var(--lime); color: var(--lime); }
 .price-input { width: 115px; }
 .price-input .input { width: 100%; }
 .pricing-panel { margin-bottom: 15px; }
