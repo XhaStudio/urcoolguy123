@@ -1,4 +1,6 @@
 const STORAGE_KEY = "uc-hub-admin-demo-v1";
+const SESSION_TOKEN_KEY = "uc-hub-admin-session-token";
+const SESSION_USERNAME_KEY = "uc-hub-admin-session-username";
 const SERVER_URL = String(window.UC_MINIAPP_CONFIG?.serverUrl || "").trim().replace(/\/+$/, "");
 const ADMIN_USERNAME = String(window.UC_MINIAPP_CONFIG?.username || "admin");
 
@@ -194,8 +196,8 @@ let orderFilter = "all";
 let userSearch = "";
 let productSearch = "";
 let productCategory = "all";
-let sessionToken = null;
-let activeUsername = ADMIN_USERNAME;
+let sessionToken = sessionStorage.getItem(SESSION_TOKEN_KEY);
+let activeUsername = sessionStorage.getItem(SESSION_USERNAME_KEY) || ADMIN_USERNAME;
 let liveMode = false;
 let liveOverview = null;
 let pricingDraft = {};
@@ -348,6 +350,8 @@ async function bridgeRequest(path, options = {}) {
   if (!response.ok) {
     if (response.status === 401) {
       sessionToken = null;
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      sessionStorage.removeItem(SESSION_USERNAME_KEY);
       if (path !== "/bridge/auth/login") {
         liveMode = false;
         liveOverview = null;
@@ -425,8 +429,8 @@ function updateModeBanner() {
 }
 
 function showBridgeLogin() {
-  if (!SERVER_URL) return;
-  const body = `<div class="field"><label class="form-label" for="admin-username">Admin username</label><input class="input" id="admin-username" value="${escapeHtml(activeUsername)}" autocomplete="username" required></div><div class="field"><label class="form-label" for="admin-password">Admin password</label><input class="input" id="admin-password" type="password" autocomplete="current-password" required><p class="form-hint">Login token ကို browser memory ထဲမှာသာ ထားပါသည်။ Refresh လုပ်လျှင် ပြန်ဝင်ရပါမည်။ HTTPS server URL ကိုသာ အသုံးပြုပါ။</p></div>`;
+  if (!SERVER_URL || sessionToken || document.getElementById("bridge-login")) return;
+  const body = `<div class="field"><label class="form-label" for="admin-username">Admin username</label><input class="input" id="admin-username" value="${escapeHtml(activeUsername)}" autocomplete="username" required></div><div class="field"><label class="form-label" for="admin-password">Admin password</label><input class="input" id="admin-password" type="password" autocomplete="current-password" required><p class="form-hint">Password ကို မသိမ်းပါ။ Login token ကို ဒီ browser tab ထဲမှာ 8 နာရီအထိ သိမ်းထားပြီး refresh လုပ်လျှင် ပြန်ဝင်စရာမလိုပါ။ HTTPS server URL ကိုသာ အသုံးပြုပါ။</p></div>`;
   showModal("Admin login", `Server: ${escapeHtml(SERVER_URL)}`, body, `<button class="button primary" id="bridge-login">Login ဝင်ရန်</button>`);
   document.getElementById("bridge-login").addEventListener("click", async () => {
     const usernameInput = document.getElementById("admin-username");
@@ -447,6 +451,8 @@ function showBridgeLogin() {
       });
       sessionToken = session.token;
       activeUsername = username;
+      sessionStorage.setItem(SESSION_TOKEN_KEY, sessionToken);
+      sessionStorage.setItem(SESSION_USERNAME_KEY, activeUsername);
       await loadLiveData();
       liveMode = true;
       document.getElementById("modal-root").innerHTML = "";
@@ -455,11 +461,31 @@ function showBridgeLogin() {
       toast("Bot Mini App server သို့ ချိတ်ဆက်ပြီးပါပြီ။");
     } catch (error) {
       sessionToken = null;
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      sessionStorage.removeItem(SESSION_USERNAME_KEY);
       toast(`Login/server error: ${error.message}`);
       button.disabled = false;
       passwordInput.focus();
     }
   });
+}
+
+async function restoreBridgeSession() {
+  if (!SERVER_URL) return;
+  if (!sessionToken) {
+    showBridgeLogin();
+    return;
+  }
+  try {
+    await loadLiveData();
+    liveMode = true;
+    updateModeBanner();
+    renderPage();
+  } catch (error) {
+    if (error.status !== 401) {
+      toast(`Server ချိတ်ဆက်မရပါ: ${error.message}`);
+    }
+  }
 }
 
 function showChangePassword() {
@@ -518,6 +544,8 @@ function showPasswordChangeForm(username) {
       });
       document.getElementById("modal-root").innerHTML = "";
       sessionToken = null;
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+      sessionStorage.removeItem(SESSION_USERNAME_KEY);
       liveMode = false;
       liveOverview = null;
       updateModeBanner();
@@ -1549,7 +1577,7 @@ function navigate(page) {
   document.getElementById("sidebar").classList.remove("open");
   renderPage();
   updateModeBanner();
-  showBridgeLogin();
+  if (!sessionToken) showBridgeLogin();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1564,6 +1592,8 @@ document.getElementById("server-logout").addEventListener("click", async () => {
     toast(`Logout: ${error.message}`);
   } finally {
     sessionToken = null;
+    sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    sessionStorage.removeItem(SESSION_USERNAME_KEY);
     liveMode = false;
     liveOverview = null;
     updateModeBanner();
@@ -1573,4 +1603,4 @@ document.getElementById("server-logout").addEventListener("click", async () => {
 });
 renderPage();
 updateModeBanner();
-showBridgeLogin();
+restoreBridgeSession();
