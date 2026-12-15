@@ -133,6 +133,8 @@ const initialState = {
     { key: "order_status_qr_waiting_qr_retry_photo_input", title: "Status: QR အသစ်ပို့ရန်", text: "📷 Admin QR အသစ်ပို့ရန်" },
     { key: "order_status_qr_waiting_scan", title: "Status: QR scan စောင့်", text: "🔎 QR scan စောင့်နေသည်" },
     { key: "order_status_qr_waiting_bonus", title: "Status: Bonus စောင့်", text: "💎 QR Bonus ထည့်ရန်" },
+    { key: "order_status_qr_uc_filling", title: "Status: UC ဖြည့်နေ", text: "⏳ UC ဖြည့်နေသည်" },
+    { key: "order_status_qr_waiting_completion_photo_input", title: "Status: UC ပြီးဆုံးပုံပို့ရန်", text: "📷 UC ပြီးဆုံးပုံ ပို့ရန်" },
     { key: "contact", title: "ဆက်သွယ်ရန်", text: "☎️ ဆက်သွယ်ရန်\nAdmin: {admin_contact}" },
     { key: "payment_info", title: "KBZ Pay / Wave Pay ငွေလွှဲအချက်အလက်", text: "KBZPay: 09-xxxxxxxxx (အမည်)\nWavePay: 09-xxxxxxxxx (အမည်)" },
     { key: "wwm_payment_info", title: "Where Winds Meet ငွေလွှဲအချက်အလက်", text: "Methods: KBZ Pay or Wave Pay\nAccount: 09766 880 987 (Moe Thu Zar)" },
@@ -162,6 +164,8 @@ const initialState = {
     { key: "qr_retry_caption", title: "QR အသစ်ပို့စာ", text: "QR ဖတ်လို့မရသဖြင့် QR အသစ်ပို့ပေးလိုက်ပါတယ်ဗျ။\nScan အသစ်ထပ်ဖတ်ပေးပါဗျ။" },
     { key: "order_rejected", title: "Order ပယ်ချကြောင်း", text: "❌ Order #{order_id} ကို လက်မခံနိုင်ပါ။\nငွေလွှဲမှု မမှန်ကန်ခြင်း ဖြစ်နိုင်ပါတယ်။ Admin ကို ဆက်သွယ်ပါ။" },
     { key: "qr_order_completed", title: "QR Order ပြီးစီးကြောင်း", text: "QR Bonus UC လေးထည့်ပီးပါပီဗျ\nဝယ်ယူအားပေးတာကျေးဇူးပါခင်ဗျာ" },
+    { key: "qr_uc_processing", title: "QR scan ပြီး UC ဖြည့်နေကြောင်း", text: "QR scan ဖတ်ပြီးပါပြီ။ {package} ဖြည့်နေပါပြီ၊ ၁၅ မိနစ်ခန့် စောင့်ပေးပါဗျ။" },
+    { key: "qr_uc_completed_caption", title: "QR UC ပြီးစီးကြောင်းနှင့် Customer ထံပို့မည့်ပုံစာ", text: "✅ UC {package} Done\nဝယ်ယူအားပေးတာ ကျေးဇူးတင်ပါတယ်ဗျာ။" },
     { key: "uc_manual_completed", title: "UC ထည့်ပြီးစီးကြောင်း (Admin)", text: "Customer ဘက် UC ဖြည့်လို့ပြီးပါပြီ ကျေးဇူးပါဗျာ" },
     { key: "auto_fulfillment_failure", title: "Auto ထည့်သွင်းမှု မအောင်မြင်ကြောင်း", text: "⚠️ Order #{order_id} ({package} · ID: {game_id}) ကို အလိုအလျောက် ထည့်သွင်းရာတွင် အခက်အခဲရှိနေပါသည်။\nAdmin မှ စစ်ဆေးပြီး အမြန်ဆုံး ဆောင်ရွက်ပေးပါမည်။" }
   ]
@@ -186,7 +190,9 @@ const statusNames = {
   qr_waiting_qr_retry_photo_input: "QR အသစ်ပို့ရန်",
   qr_waiting_scan: "QR Scan စောင့်",
   qr_waiting_qr_photo: "QR ပုံစောင့်",
-  qr_waiting_bonus: "Bonus စောင့်"
+  qr_waiting_bonus: "Bonus စောင့်",
+  qr_uc_filling: "UC ဖြည့်နေ",
+  qr_waiting_completion_photo_input: "UC ပြီးဆုံးပုံပို့ရန်"
 };
 const avatarColors = ["", "green", "pink", "gold"];
 let state = loadState();
