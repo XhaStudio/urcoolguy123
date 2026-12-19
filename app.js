@@ -7,12 +7,12 @@ const ADMIN_USERNAME = String(window.UC_MINIAPP_CONFIG?.username || "admin");
 const initialState = {
   pricing: { exchangeRate: null, packages: {} },
   products: [
-    { key: "qr2100", category: "QR Bonus UC", name: "2100+ UC", price: 134000, bonus: 880 },
-    { key: "qr4100", category: "QR Bonus UC", name: "4100+ UC", price: 250000, bonus: 1620 },
-    { key: "qr9100", category: "QR Bonus UC", name: "9100+ UC", price: 483000, bonus: 3160 },
-    { key: "qr17500", category: "QR Bonus UC", name: "17500+ UC", price: 0, bonus: 0 },
-    { key: "qr25500", category: "QR Bonus UC", name: "25500+ UC", price: 0, bonus: 0 },
-    { key: "qr35500", category: "QR Bonus UC", name: "35500+ UC", price: 0, bonus: 0 },
+    { key: "qr2100", category: "QR Bonus UC", name: "2100 UC", price: 134000, bonus: 880 },
+    { key: "qr4100", category: "QR Bonus UC", name: "4100 UC", price: 250000, bonus: 1620 },
+    { key: "qr9100", category: "QR Bonus UC", name: "9100 UC", price: 483000, bonus: 3160 },
+    { key: "qr17500", category: "QR Bonus UC", name: "17500 UC", price: 0, bonus: 0 },
+    { key: "qr25500", category: "QR Bonus UC", name: "25500 UC", price: 0, bonus: 0 },
+    { key: "qr35500", category: "QR Bonus UC", name: "35500 UC", price: 0, bonus: 0 },
     { key: "uc8100", category: "UC (ID ပေးရုံ)", name: "8100 UC", price: 468000, bonus: 3040 },
     { key: "uc3850", category: "UC (ID ပေးရုံ)", name: "3850 UC", price: 240000, bonus: 1600 },
     { key: "uc2460", category: "UC (ID ပေးရုံ)", name: "2460 UC", price: 178000, bonus: 1150 },
